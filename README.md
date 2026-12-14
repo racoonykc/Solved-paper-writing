@@ -8,7 +8,7 @@
 [![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
 [![Sample PDF](https://img.shields.io/badge/Sample%20PDF-ICML%202026%20(10p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
 
-> **About & Attribution:** This is an open-source project from **[einsia.ai](https://einsia.ai)**, authored by interns at **einsia.ai**. (本项目为 **einsia.ai** 旗下项目，作者为 **einsia.ai** 实习生。)
+> **About & Attribution:** This is an open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team.
 >
 > **Responsible Use Disclaimer:** This repository is purely a software tool for academic drafting, citation verification, and LaTeX typesetting. **Whether it is used responsibly or misused rests entirely with the user.** Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
 
@@ -174,9 +174,8 @@ We ship **ICML 2026** out of the box and welcome PRs for **NeurIPS, ICLR, CVPR, 
 - **Secret Redaction**: All HTTP errors and exceptions pass through automatic credential scrubbing before returning to the client.
 - **Sandboxed LaTeX**: Every compilation executes `pdflatex -no-shell-escape` with `openin_any=p` and `openout_any=p`.
 
-## Disclaimer & Attribution
+## Responsible Use Disclaimer
 
-- **Organization & Authors**: Developed at **[einsia.ai](https://einsia.ai)** by interns at **einsia.ai**.
 - **Tool Neutrality & Responsible Use**: This project is strictly a productivity and typesetting tool. Responsible use and misuse alike rest solely with the user. Users are responsible for verifying all scientific claims, experimental data, citations, and complying with venue policies.
 
 ## License
