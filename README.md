@@ -51,19 +51,6 @@ Instead of dumping ugly default plots or blurry raster AI images into LaTeX, our
   <em>Conceptual double-ring synthesis diagram (from <a href="https://github.com/Einsia/InsightPro">InsightPro</a>): vector typography, balanced geometry, and instant visual hierarchy.</em>
 </p>
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/assets/fig_showcase_architecture.png" alt="Vector Architecture Diagram Showcase" width="100%" /><br />
-      <sub><b>Vector Architecture Diagram</b> — decoupled modular layout, crisp math symbols, and gradient-flow annotations.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/assets/fig_showcase_empirical.png" alt="Empirical Multi-Panel Data Plot Showcase" width="100%" /><br />
-      <sub><b>Multi-Panel Empirical Figure</b> — real experiment visual paired with calibrated vector bar &amp; cosine subplots.</sub>
-    </td>
-  </tr>
-</table>
-
 ---
 
 ## Ecosystem & Related Project: InsightPro
