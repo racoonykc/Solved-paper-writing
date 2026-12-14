@@ -5,6 +5,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
+[![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
+
+> **About & Attribution:** This is an open-source project from **[einsia.ai](https://einsia.ai)**, authored by interns at **einsia.ai**. (本项目为 **einsia.ai** 旗下项目，作者为 **einsia.ai** 实习生。)
+>
+> **Responsible Use Disclaimer:** This repository is purely a software tool for academic drafting, citation verification, and LaTeX typesetting. **Whether it is used responsibly or misused rests entirely with the user.** Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
 
 <p align="center">
   <img src="docs/assets/showcase_preview.png" alt="Sample ICML 2026 Two-Column Output" width="100%" />
@@ -127,6 +132,11 @@ We ship **ICML 2026** out of the box and welcome PRs for **NeurIPS, ICLR, CVPR, 
 - **No Server-Side Key Persistence**: Web Studio credentials live only in `sessionStorage` and are sent via `X-LLM-API-Key` headers for the active request. Session JSON files store conversation messages only.
 - **Secret Redaction**: All HTTP errors and exceptions pass through automatic credential scrubbing before returning to the client.
 - **Sandboxed LaTeX**: Every compilation executes `pdflatex -no-shell-escape` with `openin_any=p` and `openout_any=p`.
+
+## Disclaimer & Attribution
+
+- **Organization & Authors**: Developed at **[einsia.ai](https://einsia.ai)** by interns at **einsia.ai**.
+- **Tool Neutrality & Responsible Use**: This project is strictly a productivity and typesetting tool. Responsible use and misuse alike rest solely with the user. Users are responsible for verifying all scientific claims, experimental data, citations, and complying with venue policies.
 
 ## License
 
