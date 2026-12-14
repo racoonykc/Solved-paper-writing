@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import textwrap
 from typing import Any, Dict, List, Sequence
 
 import matplotlib
@@ -52,18 +53,24 @@ def render_bar_comparison(
     pal = apply_venue_plot_style(venue)
     out_stem.parent.mkdir(parents=True, exist_ok=True)
 
+    n = max(1, len(labels))
+    wrapped_labels = [textwrap.fill(str(lb), width=11 if n >= 4 else 14) for lb in labels]
+    wrapped_title = textwrap.fill(str(title), width=38)
+    wrapped_ylabel = textwrap.fill(str(ylabel), width=24)
+
     colors = [
         pal.get("primary", "#4874CB") if i == (highlight_index % len(values)) else "#9AA5B1"
         for i in range(len(values))
     ]
-    fig, ax = plt.subplots(figsize=(3.5, 2.25))
+    fig_w = max(3.6, 0.92 * n)
+    fig, ax = plt.subplots(figsize=(fig_w, 2.55))
     x = np.arange(len(labels))
-    bars = ax.bar(x, values, width=0.55, color=colors, edgecolor="#222222", linewidth=0.75, zorder=3)
-    ax.set_title(title, fontsize=8.8, fontweight="bold", pad=7)
-    ax.set_ylabel(ylabel, fontsize=8.0)
+    bars = ax.bar(x, values, width=0.52, color=colors, edgecolor="#222222", linewidth=0.75, zorder=3)
+    ax.set_title(wrapped_title, fontsize=8.6, fontweight="bold", pad=8)
+    ax.set_ylabel(wrapped_ylabel, fontsize=7.8)
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=7.6)
-    ax.set_ylim(0, max(values) * 1.24 if values else 1.0)
+    ax.set_xticklabels(wrapped_labels, fontsize=7.1 if n >= 4 else 7.6)
+    ax.set_ylim(0, max(values) * 1.26 if values else 1.0)
     ax.grid(axis="y", linestyle="--", alpha=0.4, zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)

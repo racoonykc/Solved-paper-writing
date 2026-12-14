@@ -23,7 +23,7 @@ from paper_writing.layout.gates import evaluate_template_switch
 from paper_writing.layout.venue import VenueTemplate, list_venues, load_venue
 from paper_writing.llm.client import redact_secrets
 from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
-from paper_writing.pipeline.writer import _load_deduplicated_source, _sanitize_section_latex, _strip_dangling_refs_and_cites
+from paper_writing.pipeline.writer import _escape_latex_caption, _load_deduplicated_source, _sanitize_section_latex, _strip_dangling_refs_and_cites
 from paper_writing.web.server import _extract_image_gen_config, create_server
 
 
@@ -187,8 +187,9 @@ def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
     bib = corp_ref.to_bibtex()
     assert "{Latent Labs Team} and Jane Doe" in bib
 
-    # Verify Unicode diacritic folding & > / < LaTeX escaping in BibTeX
+    # Verify Unicode diacritic folding & > / < LaTeX escaping in BibTeX + caption escaping + \% word count
     from paper_writing.citations.verifier import _make_cite_key
+    from paper_writing.layout.conformance import _strip_latex_commands
     assert _make_cite_key(["J. Pablo Muñoz"], 2025, "Low-Rank KV Compression") == "munoz2025low"
     gt_ref = VerifiedReference(
         cite_key="zhong2024achieving",
@@ -198,6 +199,10 @@ def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
         venue="arXiv preprint",
     )
     assert r"\textgreater{}" in gt_ref.to_bibtex()
+
+    cap = _escape_latex_caption("Speedup 2.34× with 0.0% drop (#4874CB, temp > 1.2) — A & B_1")
+    assert r"\%" in cap and r"\#" in cap and r"\&" in cap and r"\_" in cap and r"\textgreater{}" in cap
+    assert len(_strip_latex_commands(r"Memory rises by +3.1\% versus +18.4\% across benchmarks.").split()) >= 8
 
 
 def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:
@@ -222,6 +227,23 @@ def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:
         assert "API &amp; Subscription Account Settings" in html
         assert "codex-cli" in html and "gemini-cli" in html
         assert "cfg-img-provider" in html
+
+        # Test file upload endpoint (must not fail with SameFileError)
+        import base64
+        up_payload = json.dumps({
+            "filename": "notes.md",
+            "content_b64": base64.b64encode(b"# Sample Notes\nAccuracy 95.2%.\n").decode("ascii"),
+        }).encode("utf-8")
+        up_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/sessions/test_up/upload",
+            data=up_payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(up_req, timeout=5) as r:
+            up_res = json.loads(r.read().decode("utf-8"))
+        assert up_res["ok"] is True
+        assert up_res["filename"] == "notes.md"
     finally:
         srv.shutdown()
         srv.server_close()

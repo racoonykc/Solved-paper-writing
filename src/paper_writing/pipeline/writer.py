@@ -126,6 +126,28 @@ def _fallback_queries_from_source(source_text: str) -> List[str]:
     return queries[:6]
 
 
+def _escape_latex_caption(text: str) -> str:
+    """Escape LaTeX special characters and common Unicode symbols safely inside figure captions."""
+    s = (text or "").strip()
+    # Replace Unicode punctuation/math symbols before escaping
+    s = (
+        s.replace("×", r"$\times$")
+        .replace("—", "---")
+        .replace("–", "--")
+        .replace("·", r"$\cdot$")
+        .replace("≤", r"$\le$")
+        .replace("≥", r"$\ge$")
+        .replace("±", r"$\pm$")
+    )
+    # Escape unescaped %, #, &, _ without double-escaping existing \%, \#, \&, \_
+    s = re.sub(r"(?<!\\)%", r"\\%", s)
+    s = re.sub(r"(?<!\\)#", r"\\#", s)
+    s = re.sub(r"(?<!\\)&", r"\\&", s)
+    s = re.sub(r"(?<!\\)_", r"\\_", s)
+    s = s.replace(">", r"\textgreater{}").replace("<", r"\textless{}")
+    return s
+
+
 def _plan_and_render_figures(
     project_dir: Path,
     venue: VenueTemplate,
@@ -153,9 +175,9 @@ def _plan_and_render_figures(
             system=(
                 "You are a scientific visualization designer. Return strictly valid JSON: "
                 '{"figures": [{"id": "f01_overview", "section": "01_intro", "label": "fig:teaser", '
-                '"title": "...", "ylabel": "...", "labels": ["..."], "values": [1.0, 2.0], '
-                '"highlight_index": 1, "provenance": "REAL|PREVIEW_TARGET", "caption": "..."}]}. '
-                "Emit 2 concise, data-accurate figures (one for 01_intro, one for 04_experiments)."
+                '"title": "Short Chart Title (<=36 chars)", "ylabel": "Metric (unit)", "labels": ["Base", "Method B", "Ours"], '
+                '"values": [1.0, 2.0, 3.0], "highlight_index": 2, "provenance": "REAL|PREVIEW_TARGET", "caption": "..."}]}. '
+                "Emit 2 concise data-accurate figures (3-4 short bar labels max, <=12 chars each; plain ASCII captions without hex color codes)."
             ),
             messages=[{"role": "user", "content": plan_prompt}],
             tier=tier,
@@ -200,7 +222,7 @@ def _plan_and_render_figures(
         fid = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(spec.get("id") or f"f{idx:02d}_fig"))
         sec = str(spec.get("section") or ("01_intro" if idx == 1 else "04_experiments"))
         lbl = str(spec.get("label") or ("fig:teaser" if idx == 1 else f"fig:fig{idx}"))
-        labels = [str(x)[:18] for x in (spec.get("labels") or [])[:6]]
+        labels = [str(x).strip() for x in (spec.get("labels") or [])[:5]]
         vals: List[float] = []
         for v in (spec.get("values") or [])[: len(labels)]:
             try:
@@ -214,14 +236,14 @@ def _plan_and_render_figures(
         out = render_bar_comparison(
             project_dir / "figures" / fid,
             venue,
-            title=str(spec.get("title") or f"Figure {idx}")[:44],
-            ylabel=str(spec.get("ylabel") or "Value")[:24],
+            title=str(spec.get("title") or f"Figure {idx}").strip(),
+            ylabel=str(spec.get("ylabel") or "Value").strip(),
             labels=labels,
             values=vals,
             highlight_index=int(spec.get("highlight_index", len(vals) - 1)),
             preview_watermark=(status == "PREVIEW_TARGET"),
         )
-        cap = str(spec.get("caption") or f"Quantitative comparison for {spec.get('title', fid)}.").replace("_", "\\_")
+        cap = _escape_latex_caption(str(spec.get("caption") or f"Quantitative comparison for {spec.get('title', fid)}."))
         float_name = f"{fid}.tex"
         (floats_dir / float_name).write_text(
             "\\begin{figure}[!t]\n"

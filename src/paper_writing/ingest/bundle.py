@@ -41,14 +41,16 @@ def ingest_into_materials(source: str, materials_dir: Path) -> Dict[str, Any]:
                 extracted_files = _collect_readable_files(materials_dir / "archive")
             elif low.endswith(".pdf"):
                 dst = materials_dir / p.name
-                shutil.copy2(p, dst)
+                if p.resolve() != dst.resolve():
+                    shutil.copy2(p, dst)
                 if shutil.which("pdftotext"):
                     r = subprocess.run(["pdftotext", str(dst), "-"], capture_output=True, text=True, check=False)
                     (materials_dir / "extracted_pdf.txt").write_text(r.stdout or "", encoding="utf-8")
                 extracted_files = [str(dst)]
             else:
                 dst = materials_dir / p.name
-                shutil.copy2(p, dst)
+                if p.resolve() != dst.resolve():
+                    shutil.copy2(p, dst)
                 extracted_files = [str(dst)]
         elif p.exists() and p.is_dir():
             dst = materials_dir / p.name
