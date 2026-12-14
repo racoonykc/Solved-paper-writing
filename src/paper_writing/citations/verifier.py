@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 from typing import Dict, List, Optional
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -53,14 +54,19 @@ class VerifiedReference:
         )
 
 
+def _ascii_fold(text: str) -> str:
+    """Fold Unicode diacritics to plain ASCII (e.g., 'Muñoz' -> 'Munoz')."""
+    return unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode("ascii")
+
+
 def _make_cite_key(authors: List[str], year: int, title: str) -> str:
     surname = "ref"
     if authors:
-        parts = re.findall(r"[A-Za-z]+", authors[0])
+        parts = re.findall(r"[A-Za-z]+", _ascii_fold(authors[0]))
         if parts:
             surname = parts[-1].lower()
     stop = {"the", "for", "and", "with", "from", "towards", "using", "via", "into", "over"}
-    words = [w.lower() for w in re.findall(r"[A-Za-z]{3,}", title) if w.lower() not in stop]
+    words = [w.lower() for w in re.findall(r"[A-Za-z]{3,}", _ascii_fold(title)) if w.lower() not in stop]
     slug = words[0] if words else "paper"
     return f"{surname}{year}{slug}"
 
@@ -147,9 +153,13 @@ def search_crossref(query: str, limit: int = 5, timeout_s: int = 15) -> List[Ver
 
 
 def search_arxiv(query: str, limit: int = 5, timeout_s: int = 15) -> List[VerifiedReference]:
-    """Query arXiv Atom API (free, zero API key required)."""
-    q = urllib.parse.quote(query.strip())
-    url = f"https://export.arxiv.org/api/query?search_query=all:{q}&start=0&max_results={max(1, min(limit, 10))}"
+    """Query arXiv Atom API filtered to CS/ML categories (free, zero API key required)."""
+    raw_terms = [t for t in re.findall(r"[A-Za-z0-9\-]{2,}", query.strip())][:6]
+    if not raw_terms:
+        return []
+    term_expr = " AND ".join(f"all:{t}" for t in raw_terms)
+    search_q = urllib.parse.quote(f"({term_expr}) AND (cat:cs.* OR cat:stat.ML)")
+    url = f"https://export.arxiv.org/api/query?search_query={search_q}&start=0&max_results={max(1, min(limit, 10))}"
     req = urllib.request.Request(url, headers={"User-Agent": "paper-writing/0.1"})
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
         xml_bytes = resp.read()
@@ -251,12 +261,29 @@ def search_local_sqlite(query: str, db_path: Path, limit: int = 5) -> List[Verif
     return refs
 
 
-def _relevance_score(ref_title: str, query: str, topic_tokens: set[str]) -> int:
-    q_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", query)} - {"the", "for", "and", "with", "from", "using", "via"}
-    t_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", ref_title)}
+_OFF_DOMAIN_RE = re.compile(
+    r"\b(radiomics|cancer|tumor|tumour|clinical|patient|hospital|quantum walk|entanglement|"
+    r"economics|turing machine|graph coloring|galaxy|astronomy|infrared|medical|surgery|"
+    r"pricing|portuguese|cognitive flow|human-computer|biology|protein|genome|chemistry)\b",
+    re.IGNORECASE,
+)
+
+
+def _relevance_score(ref: VerifiedReference, query: str, topic_tokens: set[str]) -> int:
+    if ref.year and ref.year < 2012:
+        return 0
+    blob = f"{ref.title} {ref.venue}"
+    if _OFF_DOMAIN_RE.search(blob):
+        return 0
+    stop = {"the", "for", "and", "with", "from", "using", "via", "into", "over", "based", "efficient", "fast", "large"}
+    q_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", query)} - stop
+    t_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", ref.title)}
     q_hit = len(q_tokens & t_tokens)
     topic_hit = len(topic_tokens & t_tokens) if topic_tokens else 0
-    return q_hit * 2 + topic_hit
+    # Require strong match: at least 2 query tokens OR (1 query token + 1 paper topic token)
+    if q_hit >= 2 or (q_hit >= 1 and topic_hit >= 1):
+        return q_hit * 3 + topic_hit * 2
+    return 0
 
 
 def search_references(
@@ -292,9 +319,9 @@ def search_references(
     stop = {"the", "for", "and", "with", "from", "towards", "using", "via", "into", "over", "model", "models", "method", "paper", "learning"}
     topic_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", topic_hint or query)} - stop
 
-    # Rank by lexical relevance to query + paper topic; drop completely unrelated hits (score == 0)
+    # Rank by strict lexical & domain relevance; drop unrelated hits (score == 0)
     scored = sorted(
-        ((_relevance_score(r.title, query, topic_tokens), r) for r in found),
+        ((_relevance_score(r, query, topic_tokens), r) for r in found),
         key=lambda x: x[0],
         reverse=True,
     )

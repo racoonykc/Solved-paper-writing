@@ -255,7 +255,7 @@ def run_paper_pipeline(
             messages=[{"role": "user", "content": outline_prompt}],
             tier=tier,
             stage="outline",
-            max_tokens=4096,
+            max_tokens=8192,
         )
         outline = parse_json_object(outline_resp.text) or {}
         if outline:
@@ -301,7 +301,9 @@ def run_paper_pipeline(
         floats_for_sec = list(assigned_floats_map.get(sid, []))
         if sid == "04_experiments":
             floats_for_sec.append("Include at least one compact single-column booktabs \\begin{table}[!t]...\\end{table} summarizing the quantitative results from the source material.")
-        max_tok = 6000 if sid in ("03_method", "04_experiments") else 3500
+        # Allocate generous token headroom so extended-thinking models never exhaust tokens before emitting LaTeX
+        max_tok = 16000 if sid in ("03_method", "04_experiments") else 12000
+        min_expected_words = 40 if sid != "06_impact" else 20
         prompt = load_prompt(
             "draft_section",
             SECTION_ID=sid,
@@ -320,11 +322,12 @@ def run_paper_pipeline(
                 messages=[{"role": "user", "content": prompt}],
                 tier=tier,
                 stage="section_draft",
-                max_tokens=max_tok,
+                max_tokens=max_tok if attempt == 0 else max(max_tok + 8000, 24000),
             )
             tex = _sanitize_section_latex(sid, resp.text)
-            if len(tex.split()) >= 25:
+            if len(tex.split()) >= min_expected_words:
                 break
+            emit("drafting", f"Section {sid} short/empty ({len(tex.split())}w) on attempt {attempt + 1}; retrying with higher token budget...")
         # Ensure preview floats are actually included in their assigned sections
         if preview_mode and sid == "01_intro" and "floats/f01_teaser" not in tex:
             tex = tex.replace("\\section{Introduction}", "\\section{Introduction}\n\\input{floats/f01_teaser}\n", 1) if "\\section{Introduction}" in tex else ("\\input{floats/f01_teaser}\n" + tex)

@@ -136,14 +136,16 @@ class LLMClient:
             "x-api-key": self.config.api_key,
             "anthropic-version": "2023-06-01",
         }
-        try:
-            data = self._post_json(url, headers, payload)
-        except LLMError as exc:
-            if "temperature" in str(exc).lower() and "temperature" in payload:
-                payload.pop("temperature", None)
-                data = self._post_json(url, headers, payload)
-            else:
+        def _send_anthropic(req_payload: Dict[str, Any]) -> Dict[str, Any]:
+            try:
+                return self._post_json(url, headers, req_payload)
+            except LLMError as exc:
+                if "temperature" in str(exc).lower() and "temperature" in req_payload:
+                    req_payload.pop("temperature", None)
+                    return self._post_json(url, headers, req_payload)
                 raise
+
+        data = _send_anthropic(payload)
         text_parts: List[str] = []
         think_parts: List[str] = []
         for blk in data.get("content", []):
@@ -152,6 +154,20 @@ class LLMClient:
                     think_parts.append(str(blk.get("thinking", "")))
                 elif blk.get("type") == "text":
                     text_parts.append(str(blk.get("text", "")))
+
+        # Auto-recover when extended thinking exhausts max_tokens (leaving empty/truncated text)
+        if data.get("stop_reason") == "max_tokens" and (not "".join(text_parts).strip() or len("".join(text_parts).strip()) < 200):
+            boosted = dict(payload)
+            boosted["max_tokens"] = max(int(payload.get("max_tokens", 4096)) * 3, 20000)
+            data = _send_anthropic(boosted)
+            text_parts, think_parts = [], []
+            for blk in data.get("content", []):
+                if isinstance(blk, dict):
+                    if blk.get("type") == "thinking":
+                        think_parts.append(str(blk.get("thinking", "")))
+                    elif blk.get("type") == "text":
+                        text_parts.append(str(blk.get("text", "")))
+
         return LLMResponse(
             text="\n".join(text_parts).strip(),
             thinking="\n".join(think_parts).strip(),

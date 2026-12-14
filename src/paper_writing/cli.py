@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from paper_writing import __version__
 from paper_writing.config import load_settings
 from paper_writing.llm.client import LLMError
 
@@ -15,6 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="paper-writing",
         description="End-to-end academic paper writing, citation verification, and LaTeX typesetting studio.",
     )
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s_serve = sub.add_parser("serve", help="Launch the interactive Web Studio UI.")
