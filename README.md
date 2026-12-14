@@ -12,6 +12,10 @@
 > **Responsible Use Disclaimer:** This repository is purely a software tool for academic drafting, citation verification, and LaTeX typesetting. **Whether it is used responsibly or misused rests entirely with the user.** Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
 
 <p align="center">
+  <img src="docs/assets/meme_hero.png" alt="I have completely solved paper writing." width="520" />
+</p>
+
+<p align="center">
   <img src="docs/assets/showcase_preview.png" alt="Sample ICML 2026 Two-Column Output" width="100%" />
 </p>
 
