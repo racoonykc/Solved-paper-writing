@@ -131,6 +131,8 @@ class LLMClient:
         }
         headers = {
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "paper-writing/0.1",
             "x-api-key": self.config.api_key,
             "anthropic-version": "2023-06-01",
         }
@@ -175,6 +177,8 @@ class LLMClient:
         }
         headers = {
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "paper-writing/0.1",
             "Authorization": f"Bearer {self.config.api_key}",
         }
         data = self._post_json(url, headers, payload)
@@ -204,7 +208,7 @@ class LLMClient:
         if self.config.base_url:
             env["ANTHROPIC_BASE_URL"] = self.config.base_url
         return self._run_cli(
-            [exe, "-p", "--model", model, "--output-format", "text"],
+            [exe, "-p", "--model", model, "--output-format", "text", "--tools", "", "--no-session-persistence"],
             prompt=self._format_cli_prompt(system, messages),
             provider="claude-cli",
             model=model,

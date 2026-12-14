@@ -30,6 +30,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 ENV PAPER_WORKSPACE=/app/workspace \
     PAPER_TEMPLATES_DIR=/app/templates \
+    MPLCONFIGDIR=/tmp/matplotlib \
     STUDIO_HOST=0.0.0.0 \
     STUDIO_PORT=8816
 

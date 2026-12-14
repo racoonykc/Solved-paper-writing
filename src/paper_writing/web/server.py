@@ -20,6 +20,7 @@ import urllib.parse
 import uuid
 
 from paper_writing.config import LLMConfig, Settings
+from paper_writing.figures.image_gen import ImageGenConfig
 from paper_writing.layout.venue import import_venue_template, list_venues, load_venue
 from paper_writing.latex.watcher import LivePreviewManager
 from paper_writing.llm.client import LLMClient, LLMError
@@ -88,6 +89,16 @@ def _extract_byok_config(headers: Any, base_cfg: LLMConfig) -> LLMConfig:
         model_pro=headers.get("X-LLM-Model-Pro"),
         model_balanced=headers.get("X-LLM-Model-Balanced"),
         model_eco=headers.get("X-LLM-Model-Eco"),
+    )
+
+
+def _extract_image_gen_config(headers: Any) -> ImageGenConfig:
+    """Read optional BYOK text-to-image headers strictly into RAM (never persisted)."""
+    return ImageGenConfig(
+        provider=(headers.get("X-IMG-Provider") or "").strip().lower(),
+        api_key=(headers.get("X-IMG-API-Key") or "").strip(),
+        base_url=(headers.get("X-IMG-Base-URL") or "").strip(),
+        model=(headers.get("X-IMG-Model") or "gpt-image-1").strip(),
     )
 
 
@@ -258,6 +269,7 @@ def create_server(settings: Settings, *, host: str = "127.0.0.1", port: int = 88
 
                 # Extract BYOK credentials strictly in RAM; never save to session
                 llm_cfg = _extract_byok_config(self.headers, state.settings.llm)
+                img_cfg = _extract_image_gen_config(self.headers)
                 turn = state.agent.handle_turn(
                     user_message=text,
                     history=sess["messages"][:-1],
@@ -265,6 +277,7 @@ def create_server(settings: Settings, *, host: str = "127.0.0.1", port: int = 88
                     active_project=sess.get("active_project"),
                     llm_config=llm_cfg,
                 )
+                turn["image_gen_enabled"] = img_cfg.enabled
                 sess["active_project"] = turn.get("active_project")
                 sess["venue_id"] = turn.get("active_venue_id") or venue_id
                 assistant_msg = {

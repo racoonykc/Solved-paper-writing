@@ -99,7 +99,7 @@ class LLMConfig:
     model_pro: str = ""
     model_balanced: str = ""
     model_eco: str = ""
-    timeout_s: int = 180
+    timeout_s: int = 240
 
     def _defaults(self) -> Dict[str, str]:
         return PROVIDER_DEFAULT_MODELS.get(self.provider.lower(), PROVIDER_DEFAULT_MODELS["anthropic"])
@@ -232,6 +232,7 @@ def load_settings(env_file: Optional[Path] = None) -> Settings:
         model_pro=os.environ.get("LLM_MODEL_PRO", "").strip(),
         model_balanced=os.environ.get("LLM_MODEL_BALANCED", "").strip(),
         model_eco=os.environ.get("LLM_MODEL_ECO", "").strip(),
+        timeout_s=int(os.environ.get("LLM_TIMEOUT_S", "240")),
     )
     return Settings(
         workspace_dir=ws,

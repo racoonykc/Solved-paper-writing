@@ -62,14 +62,15 @@ cp .env.example .env    # See docs/CONFIGURATION.md for all optional API keys
 docker compose up --build
 ```
 
-Open **http://localhost:8816** in your browser, click **API Settings (BYOK)** in the bottom-left corner, paste your API key (stored in browser tab memory only), and start writing.
+Open **http://localhost:8816** in your browser, click **API & Account Settings** in the bottom-left corner, paste your API key (stored in browser tab memory only) or pick a local subscription CLI (`claude-cli` / `codex-cli` / `gemini-cli`), and start writing.
 
 ### Option 2: Local Python Installation
 
 Requires Python 3.10+, `pdflatex` / `bibtex` (TeX Live), and `pdftoppm` (`poppler-utils`):
 
 ```bash
-pip install -e .
+pip install -e ".[dev]"
+pytest -v
 paper-writing serve --host 127.0.0.1 --port 8816
 ```
 

@@ -56,10 +56,17 @@ def _make_cite_key(authors: List[str], year: int, title: str) -> str:
 
 
 def search_openalex(query: str, limit: int = 5, timeout_s: int = 15) -> List[VerifiedReference]:
-    """Query OpenAlex works API (free, zero API key required)."""
-    q = urllib.parse.quote(query.strip())
-    url = f"https://api.openalex.org/works?search={q}&per-page={max(1, min(limit, 15))}"
-    req = urllib.request.Request(url, headers={"User-Agent": "paper-writing/0.1"})
+    """Query OpenAlex works API (supports optional OPENALEX_MAILTO / OPENALEX_API_KEY polite pool)."""
+    params = {"search": query.strip(), "per-page": str(max(1, min(limit, 15)))}
+    mailto = os.environ.get("OPENALEX_MAILTO", "").strip()
+    api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    if mailto:
+        params["mailto"] = mailto
+    if api_key:
+        params["api_key"] = api_key
+    url = f"https://api.openalex.org/works?{urllib.parse.urlencode(params)}"
+    ua = f"paper-writing/0.1 (mailto:{mailto})" if mailto else "paper-writing/0.1"
+    req = urllib.request.Request(url, headers={"User-Agent": ua})
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
 

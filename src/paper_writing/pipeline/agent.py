@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from paper_writing.citations.verifier import merge_references_into_bib, search_openalex
+from paper_writing.citations.verifier import merge_references_into_bib, search_references
 from paper_writing.config import LLMConfig, Settings
 from paper_writing.ingest.bundle import ingest_into_materials
 from paper_writing.latex.compiler import compile_latex
@@ -144,7 +144,7 @@ class StudioAgent:
                 proj = self.settings.projects_dir / pname
                 refs = []
                 for q in (args.get("queries") or [])[:8]:
-                    refs.extend(search_openalex(str(q), limit=4))
+                    refs.extend(search_references(str(q), limit=4))
                 stats = merge_references_into_bib(proj / "references.bib", refs)
                 return {"op": op, "ok": True, **stats}, active_project, active_venue_id, None
 

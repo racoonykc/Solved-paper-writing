@@ -3,8 +3,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
 import threading
 import urllib.request
+import zipfile
+
+import pytest
 
 from paper_writing.citations.verifier import VerifiedReference, list_bib_keys, merge_references_into_bib, search_local_sqlite
 from paper_writing.config import LLMConfig, Settings
@@ -19,7 +23,8 @@ from paper_writing.layout.gates import evaluate_template_switch
 from paper_writing.layout.venue import VenueTemplate, list_venues, load_venue
 from paper_writing.llm.client import redact_secrets
 from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
-from paper_writing.web.server import create_server
+from paper_writing.pipeline.writer import _load_deduplicated_source, _sanitize_section_latex
+from paper_writing.web.server import _extract_image_gen_config, create_server
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +74,7 @@ def test_secret_redaction_and_byok_override() -> None:
     assert ephemeral.api_key == "sk-ephemeral-test-12345678"
 
 
+@pytest.mark.skipif(not shutil.which("pdflatex"), reason="pdflatex not installed locally (use Docker)")
 def test_workspace_figure_compile_conformance_and_zip(tmp_path: Path) -> None:
     icml = load_venue(TEMPLATES_DIR, "icml2026")
     proj = init_project_workspace(
@@ -107,16 +113,26 @@ def test_workspace_figure_compile_conformance_and_zip(tmp_path: Path) -> None:
     )
     assert prov.exists()
 
-    # Write clean abstract + intro with 3 contribution bullets + citation
+    # Write clean abstract + intro + all sections with enough words so conformance passes strictly
     (proj / "sections" / "00_abstract.tex").write_text(
-        "\\begin{abstract}\nWe present \\textbf{SmokeMethod}, a clean verification test for conference typesetting.\n\\end{abstract}\n",
+        "\\begin{abstract}\nWe present \\textbf{SmokeMethod}, a clean verification test for conference typesetting and reproducible layouts.\n\\end{abstract}\n",
         encoding="utf-8",
     )
     (proj / "sections" / "01_intro.tex").write_text(
-        "\\section{Introduction}\\label{sec:intro}\nTransformers drive modern models~\\cite{vaswani2017attention}.\n"
-        "\\begin{itemize}\n\\item Diagnosis.\n\\item Method.\n\\item Verification.\n\\end{itemize}\n",
+        "\\section{Introduction}\\label{sec:intro}\nTransformers drive modern models~\\cite{vaswani2017attention} across scientific benchmarks.\n"
+        "\\begin{itemize}\n\\item Diagnosis of typesetting failures.\n\\item Method for venue-calibrated generation.\n\\item Empirical verification across suites.\n\\end{itemize}\n",
         encoding="utf-8",
     )
+    for sid, heading in [
+        ("02_related_work", "Related Work"),
+        ("03_method", "Method"),
+        ("04_experiments", "Experiments"),
+        ("05_conclusion", "Conclusion"),
+    ]:
+        (proj / "sections" / f"{sid}.tex").write_text(
+            f"\\section{{{heading}}}\\label{{sec:{sid}}}\nThis section provides sufficient concrete technical discussion to verify layout conformance cleanly.\n",
+            encoding="utf-8",
+        )
 
     comp = compile_latex(proj)
     assert comp.ok, f"LaTeX compile failed: {comp.errors}"
@@ -128,6 +144,27 @@ def test_workspace_figure_compile_conformance_and_zip(tmp_path: Path) -> None:
 
     zpath = export_project_zip(proj)
     assert zpath.exists() and zpath.stat().st_size > 1000
+    with zipfile.ZipFile(zpath) as zf:
+        names = set(zf.namelist())
+    assert "main.tex" in names
+    assert "project.json" not in names
+    assert not any(n.startswith("materials/") for n in names)
+
+
+def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
+    wrapped = '{"latex": "\\\\section*{Impact Statement}\\n\\nThis work helps researchers."}'
+    cleaned = _sanitize_section_latex("06_impact", wrapped)
+    assert cleaned == "This work helps researchers."
+
+    mat = tmp_path / "materials"
+    mat.mkdir()
+    (mat / "draft.md").write_text("Original draft", encoding="utf-8")
+    (mat / "source_summary.md").write_text("Summary containing Original draft", encoding="utf-8")
+    assert _load_deduplicated_source(mat) == "Summary containing Original draft"
+
+    img_cfg = _extract_image_gen_config({"X-IMG-Provider": "openai", "X-IMG-API-Key": "sk-test-1234567890", "X-IMG-Model": "gpt-image-1"})
+    assert img_cfg.enabled is True
+    assert img_cfg.provider == "openai"
 
 
 def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:

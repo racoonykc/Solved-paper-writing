@@ -1,4 +1,4 @@
-"""Command-line interface for `I-have-sloved-paper-writing`."""
+"""Command-line interface for `I-have-sloved-paper-writing` (lazy imports for instant startup)."""
 from __future__ import annotations
 
 import argparse
@@ -6,16 +6,8 @@ import json
 from pathlib import Path
 import sys
 
-from paper_writing.citations.verifier import merge_references_into_bib, search_references
 from paper_writing.config import load_settings
-from paper_writing.figures.assets import download_asset_pack, inspect_local_assets
-from paper_writing.ingest.bundle import ingest_into_materials
-from paper_writing.latex.compiler import compile_latex
-from paper_writing.layout.conformance import check_project_conformance
-from paper_writing.layout.venue import import_venue_template, list_venues, load_venue
-from paper_writing.llm.client import LLMClient
-from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
-from paper_writing.pipeline.writer import run_paper_pipeline
+from paper_writing.llm.client import LLMError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     s_comp.add_argument("project_dir")
     s_comp.add_argument("--venue", default="icml2026")
 
-    s_cite = sub.add_parser("verify-cites", help="Search OpenAlex and merge verified BibTeX entries.")
+    s_cite = sub.add_parser("verify-cites", help="Search OpenAlex/CrossRef/arXiv and merge verified BibTeX entries.")
     s_cite.add_argument("--bib", required=True)
     s_cite.add_argument("--query", action="append", required=True)
     s_cite.add_argument("--limit", type=int, default=4)
@@ -72,8 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+def _run(args: argparse.Namespace) -> int:
     settings = load_settings()
 
     if args.cmd == "serve":
@@ -86,15 +77,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "list-templates":
+        from paper_writing.layout.venue import list_venues
         print(json.dumps([v.summary_dict() for v in list_venues(settings.templates_dir)], ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "import-template":
+        from paper_writing.layout.venue import import_venue_template
         v = import_venue_template(Path(args.source), settings.templates_dir, args.id, display_name=args.name)
         print(json.dumps(v.summary_dict(), ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "init":
+        from paper_writing.ingest.bundle import ingest_into_materials
+        from paper_writing.layout.venue import load_venue
+        from paper_writing.pipeline.workspace import init_project_workspace
         venue = load_venue(settings.templates_dir, args.venue)
         proj = init_project_workspace(settings.projects_dir, args.project_name, venue, title=args.title)
         if args.source:
@@ -103,6 +99,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "compile":
+        from paper_writing.latex.compiler import compile_latex
+        from paper_writing.layout.conformance import check_project_conformance
+        from paper_writing.layout.venue import load_venue
         venue = load_venue(settings.templates_dir, args.venue)
         proj = Path(args.project_dir).expanduser().resolve()
         comp = compile_latex(proj)
@@ -111,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if comp.ok else 1
 
     if args.cmd == "verify-cites":
+        from paper_writing.citations.verifier import merge_references_into_bib, search_references
         refs = []
         for q in args.query:
             refs.extend(search_references(q, limit=args.limit))
@@ -119,11 +119,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "write":
+        from paper_writing.layout.venue import load_venue
+        from paper_writing.llm.client import LLMClient
+        from paper_writing.pipeline.workspace import init_project_workspace
+        from paper_writing.pipeline.writer import run_paper_pipeline
         venue = load_venue(settings.templates_dir, args.venue)
         proj = settings.projects_dir / args.project_name
         if not proj.exists():
             proj = init_project_workspace(settings.projects_dir, args.project_name, venue)
-        llm_cfg = settings.llm.with_override(provider=args.provider, api_key=args.api_key, base_url=args.base_url, tier=args.tier)
+        llm_cfg = settings.llm.with_override(
+            provider=args.provider,
+            api_key=args.api_key,
+            base_url=args.base_url,
+            tier=args.tier,
+        )
         client = LLMClient(llm_cfg)
         out = run_paper_pipeline(
             proj,
@@ -137,11 +146,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if out["compile"]["ok"] else 1
 
     if args.cmd == "export-zip":
+        from paper_writing.pipeline.workspace import export_project_zip
         out = export_project_zip(Path(args.project_dir))
         print(f"Exported {out}")
         return 0
 
     if args.cmd == "download-assets":
+        from paper_writing.figures.assets import download_asset_pack, inspect_local_assets
         assets_dir = settings.workspace_dir / "assets"
         res = download_asset_pack(
             assets_dir,
@@ -155,6 +166,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return _run(args)
+    except LLMError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        print(
+            "Hint: Set LLM_API_KEY in .env, pass --api-key, or use a local subscription CLI "
+            "(--provider claude-cli | codex-cli | gemini-cli). See docs/CONFIGURATION.md.",
+            file=sys.stderr,
+        )
+        return 2
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

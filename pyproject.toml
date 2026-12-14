@@ -7,7 +7,7 @@ name = "paper-writing"
 version = "0.1.0"
 description = "End-to-end academic paper writing, citation verification, vector figure generation, and strict venue-calibrated LaTeX typesetting studio."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
     "pyyaml>=6.0",

@@ -86,6 +86,8 @@ class ImageGenClient:
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "paper-writing/0.1",
                 "Authorization": f"Bearer {self.config.api_key}",
             },
             method="POST",
@@ -107,6 +109,8 @@ class ImageGenClient:
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "paper-writing/0.1",
                 "x-goog-api-key": self.config.api_key,
             },
             method="POST",

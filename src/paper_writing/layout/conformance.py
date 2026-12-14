@@ -46,14 +46,21 @@ def check_project_conformance(project_dir: Path, venue: VenueTemplate, compile_i
         if rules.get("require_bold_method_acronym_in_abstract") and "\\textbf{" not in abs_raw:
             issues.append("Abstract does not highlight the method name in bold (`\\textbf{...}`).")
 
-    # Check engineering filename leakage across all sections
-    if rules.get("forbid_engineering_filenames") and sec_dir.exists():
+    # Check engineering filename leakage and empty sections across all sections
+    if sec_dir.exists():
+        empty_secs: List[str] = []
         for tex_file in sorted(sec_dir.glob("*.tex")):
             raw = tex_file.read_text(encoding="utf-8", errors="ignore")
             raw_no_comments = re.sub(r"%.*", "", raw)
-            hits = _ENGINEERING_FILE_RE.findall(raw_no_comments)
-            if hits:
-                issues.append(f"{tex_file.name} mentions engineering filenames: {sorted(set(hits))}")
+            plain_words = len(_strip_latex_commands(raw_no_comments).split())
+            if plain_words < 10 and tex_file.stem not in ("06_impact",):
+                empty_secs.append(f"{tex_file.name} ({plain_words}w)")
+            if rules.get("forbid_engineering_filenames"):
+                hits = _ENGINEERING_FILE_RE.findall(raw_no_comments)
+                if hits:
+                    issues.append(f"{tex_file.name} mentions engineering filenames: {sorted(set(hits))}")
+        if empty_secs:
+            issues.append(f"Empty or near-empty sections detected: {empty_secs}")
 
     # Check Introduction 3-bullet contribution rule
     intro_path = sec_dir / "01_intro.tex"

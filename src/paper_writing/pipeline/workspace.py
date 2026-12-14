@@ -90,10 +90,11 @@ def init_project_workspace(
 
 
 def export_project_zip(project_dir: Path, out_zip: Optional[Path] = None) -> Path:
-    """Package clean Overleaf-ready `.zip` (excluding temporary build caches and secrets)."""
+    """Package a clean Overleaf-ready `.zip` (excluding build caches, raw materials, and internal metadata)."""
     proj = Path(project_dir).resolve()
     target = out_zip or (proj.parent / f"{proj.name}.zip")
-    skip_dirs = {"_live_build", "build_pages", ".git", "__pycache__"}
+    skip_dirs = {"_live_build", "build_pages", "materials", ".git", "__pycache__"}
+    skip_files = {"project.json", "outline.json", "figures_registry.json", "main.pdf"}
     skip_exts = {".aux", ".log", ".out", ".bbl", ".blg", ".fls", ".fdb_latexmk", ".synctex.gz"}
 
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -102,6 +103,8 @@ def export_project_zip(project_dir: Path, out_zip: Optional[Path] = None) -> Pat
                 continue
             rel = f.relative_to(proj)
             if any(part in skip_dirs for part in rel.parts):
+                continue
+            if rel.name in skip_files:
                 continue
             if f.suffix.lower() in skip_exts:
                 continue
