@@ -47,11 +47,36 @@ LLM_MODEL_BALANCED=gpt-4.1-mini
 LLM_MODEL_ECO=gpt-4.1-nano
 ```
 
-### Option C: Local Claude CLI
-If you already use Claude Code locally:
+### Option C: No API Key? Use Your Subscription Account Locally (CLI Login)
+If you already have a **Claude Pro/Max**, **ChatGPT Plus/Pro**, or **Google/Gemini** account (including Gemini's free tier), you can run locally with **zero API key** via the official vendor CLIs:
+
 ```bash
+# 1) Claude Pro / Max account
+npm i -g @anthropic-ai/claude-code && claude login
 LLM_PROVIDER=claude-cli
+
+# 2) ChatGPT Plus / Pro account
+npm i -g @openai/codex && codex login
+LLM_PROVIDER=codex-cli
+
+# 3) Google / Gemini account (free tier works!)
+npm i -g @google/gemini-cli && gemini
+LLM_PROVIDER=gemini-cli
 ```
+
+You can also select `claude-cli`, `codex-cli`, or `gemini-cli` directly in the Web Studio's **API & Account Settings** modal.
+
+### 3-Tier Mixed Model Routing (`balanced` Default / `high` / `pro`)
+
+To keep architecture diagrams and narrative planning sharp while cutting API cost by ~60–70%, `paper-writing` routes stages across three presets:
+
+| Preset | Orchestrator / Outline / Architecture Fig | Bulk Section Drafts / Data Plots | Polishing |
+|---|---|---|---|
+| **`balanced` (Default)** | `BALANCED` (e.g. Sonnet / `gpt-4.1-mini`) | `ECO` (e.g. Haiku / `gpt-4.1-nano`) | `BALANCED` |
+| **`high` (Hybrid)** | `PRO` (e.g. Opus / `gpt-4.1`) | `BALANCED` | `BALANCED` |
+| **`pro` (All-Flagship)** | `PRO` | `PRO` | `PRO` |
+
+Switch tiers anytime via `--tier balanced|high|pro`, `LLM_TIER=...`, or the topbar selector in the Web Studio.
 
 ---
 

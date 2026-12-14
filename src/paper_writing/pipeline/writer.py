@@ -43,8 +43,8 @@ def run_paper_pipeline(
 
     budgets = compute_section_budgets(venue)
 
-    # Stage 1: Narrative & Citation Outline
-    emit("outline", "Planning section-by-section narrative and citation queries...")
+    # Stage 1: Narrative & Citation Outline (uses tier-routed `outline` model slot)
+    emit("outline", f"Planning section-by-section narrative (tier={tier}, model={client.config.model_for_stage('outline', tier=tier)})...")
     outline_prompt = load_prompt(
         "outline",
         VENUE_SPEC=json.dumps(venue.summary_dict(), ensure_ascii=False, indent=2),
@@ -54,6 +54,7 @@ def run_paper_pipeline(
         system="You are a senior conference paper architect. Return strictly valid JSON.",
         messages=[{"role": "user", "content": outline_prompt}],
         tier=tier,
+        stage="outline",
         max_tokens=3000,
     )
     outline = parse_json_object(outline_resp.text) or {}
@@ -103,8 +104,8 @@ def run_paper_pipeline(
         )
         write_provenance_report(project_dir, provenance_items)
 
-    # Stage 4: Parallel Section Drafting
-    emit("drafting", "Drafting sections in parallel within fenced slots...")
+    # Stage 4: Parallel Section Drafting (uses tier-routed `section_draft` model slot)
+    emit("drafting", f"Drafting sections in parallel (tier={tier}, model={client.config.model_for_stage('section_draft', tier=tier)})...")
     section_ids = [s["id"] for s in venue.sections]
 
     def _draft_one(sid: str) -> tuple[str, str]:
@@ -125,6 +126,7 @@ def run_paper_pipeline(
             system="You are an expert ICML/NeurIPS author writing crisp, verified LaTeX.",
             messages=[{"role": "user", "content": prompt}],
             tier=tier,
+            stage="section_draft",
             max_tokens=3200,
         )
         tex = resp.text.strip()

@@ -38,9 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     s_write = sub.add_parser("write", help="Run the full writing, citation, and compilation pipeline.")
     s_write.add_argument("project_name")
     s_write.add_argument("--venue", default="icml2026")
-    s_write.add_argument("--tier", choices=["pro", "balanced", "eco"], default="balanced")
+    s_write.add_argument("--tier", choices=["balanced", "high", "pro"], default="balanced", help="3-tier mixed routing preset (default: balanced)")
     s_write.add_argument("--preview-mode", action="store_true")
-    s_write.add_argument("--provider", default=None)
+    s_write.add_argument("--provider", default=None, help="anthropic | openai | claude-cli | codex-cli | gemini-cli")
     s_write.add_argument("--api-key", default=None)
     s_write.add_argument("--base-url", default=None)
 
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
         proj = settings.projects_dir / args.project_name
         if not proj.exists():
             proj = init_project_workspace(settings.projects_dir, args.project_name, venue)
-        llm_cfg = settings.llm.with_override(provider=args.provider, api_key=args.api_key, base_url=args.base_url)
+        llm_cfg = settings.llm.with_override(provider=args.provider, api_key=args.api_key, base_url=args.base_url, tier=args.tier)
         client = LLMClient(llm_cfg)
         out = run_paper_pipeline(
             proj,

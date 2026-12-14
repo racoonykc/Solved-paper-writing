@@ -49,7 +49,13 @@ class StudioAgent:
 
         client = LLMClient(llm_config)
         try:
-            resp = client.complete(system=system_prompt, messages=msgs, tier="balanced", max_tokens=2048)
+            resp = client.complete(
+                system=system_prompt,
+                messages=msgs,
+                tier=llm_config.default_tier,
+                stage="orchestrator",
+                max_tokens=2048,
+            )
         except LLMError as exc:
             return {
                 "thinking": "",
@@ -156,7 +162,7 @@ class StudioAgent:
                     proj,
                     venue,
                     client,
-                    tier=str(args.get("tier") or "balanced"),
+                    tier=str(args.get("tier") or client.config.default_tier or "balanced"),
                     preview_mode=bool(args.get("preview_mode", False)),
                 )
                 return {"op": op, "ok": out["compile"]["ok"], "pages": out["compile"]["pages"]}, active_project, active_venue_id, None

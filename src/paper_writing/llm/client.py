@@ -1,4 +1,11 @@
-"""Unified BYOK LLM client supporting Anthropic, OpenAI-compatible HTTP APIs, and local CLI.
+"""Unified BYOK & subscription-CLI LLM client.
+
+Supported providers:
+- API Key (BYOK): `anthropic`, `openai` (OpenAI / OpenRouter / DeepSeek / Gemini OpenAI-compat / vLLM)
+- Subscription Account CLI (No API key needed locally):
+  - `claude-cli`: Claude Pro/Max via `claude login`
+  - `codex-cli`:  ChatGPT Plus/Pro via `codex login`
+  - `gemini-cli`: Google/Gemini account via `gemini` OAuth login
 
 Security guarantees:
 - API keys live strictly in memory for the duration of a call / worker.
@@ -47,7 +54,7 @@ class LLMError(RuntimeError):
 
 
 class LLMClient:
-    """Zero-dependency HTTP client for Anthropic, OpenAI-compatible APIs, and optional Claude CLI."""
+    """Zero-dependency HTTP + subscription-CLI LLM client with 3-tier stage routing."""
 
     def __init__(self, config: LLMConfig) -> None:
         self.config = config
@@ -57,24 +64,37 @@ class LLMClient:
         *,
         system: str,
         messages: List[Dict[str, str]],
-        tier: str = "balanced",
+        tier: Optional[str] = None,
+        stage: Optional[str] = None,
         model: Optional[str] = None,
         max_tokens: int = 4096,
         temperature: float = 0.3,
     ) -> LLMResponse:
-        chosen_model = model or self.config.model_for_tier(tier)
-        provider = self.config.provider.lower()
+        if model:
+            chosen_model = model
+        elif stage:
+            chosen_model = self.config.model_for_stage(stage, tier=tier)
+        else:
+            chosen_model = self.config.model_for_slot(tier or self.config.default_tier)
 
+        provider = self.config.provider.lower()
         if provider == "anthropic":
             return self._call_anthropic(system, messages, chosen_model, max_tokens, temperature)
         if provider in ("openai", "openai-compatible", "openrouter", "deepseek", "gemini"):
             return self._call_openai_compat(system, messages, chosen_model, max_tokens, temperature)
         if provider == "claude-cli":
             return self._call_claude_cli(system, messages, chosen_model)
-        raise LLMError(f"Unsupported LLM provider: {provider!r}. Use anthropic, openai, or claude-cli.")
+        if provider == "codex-cli":
+            return self._call_codex_cli(system, messages, chosen_model)
+        if provider == "gemini-cli":
+            return self._call_gemini_cli(system, messages, chosen_model)
+        raise LLMError(
+            f"Unsupported LLM provider: {provider!r}. "
+            "Use anthropic, openai, claude-cli, codex-cli, or gemini-cli."
+        )
 
     def test_connection(self) -> Dict[str, Any]:
-        """Lightweight connectivity probe using the configured in-memory credentials."""
+        """Lightweight connectivity probe using the configured in-memory credentials or CLI login."""
         resp = self.complete(
             system="You are a concise health-check responder.",
             messages=[{"role": "user", "content": "Reply with exactly: OK"}],
@@ -98,7 +118,7 @@ class LLMClient:
         temperature: float,
     ) -> LLMResponse:
         if not self.config.api_key:
-            raise LLMError("Missing API key for Anthropic provider. Provide it in Settings or .env.")
+            raise LLMError("Missing API key for Anthropic provider. Provide it in Settings, .env, or switch to a subscription CLI.")
 
         base = (self.config.base_url or "https://api.anthropic.com").rstrip("/")
         url = base if base.endswith("/v1/messages") else f"{base}/v1/messages"
@@ -140,7 +160,7 @@ class LLMClient:
         temperature: float,
     ) -> LLMResponse:
         if not self.config.api_key:
-            raise LLMError("Missing API key for OpenAI-compatible provider. Provide it in Settings or .env.")
+            raise LLMError("Missing API key for OpenAI-compatible provider. Provide it in Settings, .env, or switch to a subscription CLI.")
 
         base = (self.config.base_url or "https://api.openai.com/v1").rstrip("/")
         url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
@@ -162,35 +182,77 @@ class LLMClient:
         if not choices:
             raise LLMError("OpenAI-compatible endpoint returned no choices.")
         msg = choices[0].get("message") or {}
-        content = msg.get("content") or ""
-        thinking = msg.get("reasoning_content") or ""
         return LLMResponse(
-            text=str(content).strip(),
-            thinking=str(thinking).strip(),
+            text=str(msg.get("content") or "").strip(),
+            thinking=str(msg.get("reasoning_content") or "").strip(),
             model=str(data.get("model", model)),
             provider="openai",
             usage=data.get("usage") or {},
         )
 
-    def _call_claude_cli(
-        self,
-        system: str,
-        messages: List[Dict[str, str]],
-        model: str,
-    ) -> LLMResponse:
+    def _format_cli_prompt(self, system: str, messages: List[Dict[str, str]]) -> str:
+        transcript = "\n\n".join(f"[{m['role'].upper()}]\n{m['content']}" for m in messages)
+        return f"{system}\n\n---\n\n{transcript}"
+
+    def _call_claude_cli(self, system: str, messages: List[Dict[str, str]], model: str) -> LLMResponse:
         exe = shutil.which("claude")
         if not exe:
-            raise LLMError("`claude` CLI not found on PATH. Switch provider to `anthropic` or `openai`.")
-        transcript = "\n\n".join(f"[{m['role'].upper()}]\n{m['content']}" for m in messages)
-        prompt = f"{system}\n\n---\n\n{transcript}"
+            raise LLMError("`claude` CLI not found on PATH. Install Claude Code (`npm i -g @anthropic-ai/claude-code`) and run `claude login`.")
         env = dict(os.environ)
         if self.config.api_key:
             env["ANTHROPIC_API_KEY"] = self.config.api_key
         if self.config.base_url:
             env["ANTHROPIC_BASE_URL"] = self.config.base_url
+        return self._run_cli(
+            [exe, "-p", "--model", model, "--output-format", "text"],
+            prompt=self._format_cli_prompt(system, messages),
+            provider="claude-cli",
+            model=model,
+            env=env,
+        )
+
+    def _call_codex_cli(self, system: str, messages: List[Dict[str, str]], model: str) -> LLMResponse:
+        exe = shutil.which("codex")
+        if not exe:
+            raise LLMError("`codex` CLI not found on PATH. Install OpenAI Codex CLI (`npm i -g @openai/codex`) and run `codex login`.")
+        env = dict(os.environ)
+        if self.config.api_key:
+            env["OPENAI_API_KEY"] = self.config.api_key
+        return self._run_cli(
+            [exe, "exec", "--model", model, "-"],
+            prompt=self._format_cli_prompt(system, messages),
+            provider="codex-cli",
+            model=model,
+            env=env,
+        )
+
+    def _call_gemini_cli(self, system: str, messages: List[Dict[str, str]], model: str) -> LLMResponse:
+        exe = shutil.which("gemini")
+        if not exe:
+            raise LLMError("`gemini` CLI not found on PATH. Install Google Gemini CLI (`npm i -g @google/gemini-cli`) and sign in with your Google account.")
+        env = dict(os.environ)
+        if self.config.api_key:
+            env["GEMINI_API_KEY"] = self.config.api_key
+        return self._run_cli(
+            [exe, "--model", model, "--prompt", ""],
+            prompt=self._format_cli_prompt(system, messages),
+            provider="gemini-cli",
+            model=model,
+            env=env,
+        )
+
+    def _run_cli(
+        self,
+        cmd: List[str],
+        *,
+        prompt: str,
+        provider: str,
+        model: str,
+        env: Dict[str, str],
+    ) -> LLMResponse:
         try:
             proc = subprocess.run(
-                [exe, "-p", "--model", model, "--output-format", "text"],
+                cmd,
                 input=prompt,
                 capture_output=True,
                 text=True,
@@ -199,10 +261,10 @@ class LLMClient:
                 check=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise LLMError(f"Claude CLI timed out after {self.config.timeout_s}s.") from exc
+            raise LLMError(f"{provider} timed out after {self.config.timeout_s}s.") from exc
         if proc.returncode != 0:
-            raise LLMError(redact_secrets(f"Claude CLI failed ({proc.returncode}): {proc.stderr[:400]}"))
-        return LLMResponse(text=proc.stdout.strip(), model=model, provider="claude-cli")
+            raise LLMError(redact_secrets(f"{provider} failed ({proc.returncode}): {proc.stderr[:400]}"))
+        return LLMResponse(text=proc.stdout.strip(), model=model, provider=provider)
 
     def _post_json(self, url: str, headers: Dict[str, str], payload: Dict[str, Any]) -> Dict[str, Any]:
         body = json.dumps(payload).encode("utf-8")
@@ -227,13 +289,12 @@ def parse_json_object(raw: str) -> Optional[Dict[str, Any]]:
     text = (raw or "").strip()
     if not text:
         return None
-    for candidate in [text]:
-        try:
-            obj = json.loads(candidate)
-            if isinstance(obj, dict):
-                return obj
-        except Exception:
-            pass
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
+    except Exception:
+        pass
     m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.S)
     if m:
         try:

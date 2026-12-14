@@ -16,8 +16,8 @@
       <button id="btn-new-chat" class="btn-primary full">+ New Paper Session</button>
       <div id="session-list" class="session-list"></div>
       <div class="sidebar-footer">
-        <button id="btn-open-api" class="btn-ghost full">API Settings (BYOK)</button>
-        <div id="byok-badge" class="byok-badge">Key: not set (memory-only)</div>
+        <button id="btn-open-api" class="btn-ghost full">API &amp; Account Settings</button>
+        <div id="byok-badge" class="byok-badge">Provider: anthropic (memory-only)</div>
       </div>
     </aside>
 
@@ -27,6 +27,11 @@
           <strong id="active-title">New Paper Session</strong>
         </div>
         <div class="topbar-right">
+          <select id="tier-select" class="select-pill" title="3-tier mixed model routing">
+            <option value="balanced">Tier: Balanced (Default)</option>
+            <option value="high">Tier: High (Hybrid)</option>
+            <option value="pro">Tier: Pro (All-Flagship)</option>
+          </select>
           <select id="venue-select" class="select-pill" title="Active venue template"></select>
           <button id="btn-toggle-preview" class="btn-ghost">Live PDF Preview</button>
         </div>
@@ -37,10 +42,11 @@
           <div id="messages" class="messages">
             <div class="welcome-card">
               <h2>Start a Conference-Ready Paper</h2>
-              <p>Paste a GitHub repo link, rough research notes, experimental logs, or a manuscript draft. The studio orchestrates outline planning, verified OpenAlex citations, vector figures, and strict venue-calibrated LaTeX compilation.</p>
+              <p>Paste a GitHub repo link, rough research notes, experimental logs, or a manuscript draft. The studio orchestrates outline planning, verified OpenAlex/CrossRef/arXiv citations, vector figures, and strict venue-calibrated LaTeX compilation.</p>
               <div class="quick-hints">
-                <span>1. Click <b>API Settings (BYOK)</b> to attach your key (kept in browser session memory only).</span>
-                <span>2. Active template is silently attached to the composer below.</span>
+                <span>1. Click <b>API &amp; Account Settings</b> to attach your API key (browser tab memory only) <b>or</b> choose a local subscription CLI (Claude / ChatGPT / Google account — no API key needed).</span>
+                <span>2. Default <b>Balanced</b> tier uses mixed routing (stronger model for architecture &amp; planning, fast model for bulk drafts).</span>
+                <span>3. Text-to-image API is <b>optional</b>: leave blank for pure vector figures, or add OpenAI / Gemini Imagen for complex illustrations.</span>
               </div>
             </div>
           </div>
@@ -72,31 +78,77 @@
     </main>
   </div>
 
-  <!-- BYOK Zero-Storage API Key Modal -->
+  <!-- BYOK & Subscription CLI Settings Modal -->
   <div id="api-modal" class="modal hidden">
     <div class="modal-card">
-      <h3>Bring Your Own API Key (Zero Server Storage)</h3>
-      <p class="muted">Keys are kept strictly inside this browser tab's <code>sessionStorage</code> and transmitted per request over HTTP headers. They are never saved to server disk or chat history.</p>
-      <label>Provider
+      <h3>API &amp; Subscription Account Settings</h3>
+      <p class="muted">Keys stay strictly inside this browser tab's <code>sessionStorage</code> and are sent per request via HTTP headers. They are never saved to server disk or chat history. No API key? Pick a local subscription CLI below.</p>
+
+      <label>LLM Provider (API Key or Local Subscription Account)
         <select id="cfg-provider">
-          <option value="anthropic">Anthropic (Claude)</option>
-          <option value="openai">OpenAI-Compatible (OpenAI / OpenRouter / DeepSeek / vLLM)</option>
-          <option value="claude-cli">Local Claude CLI</option>
+          <optgroup label="Bring Your Own API Key (BYOK)">
+            <option value="anthropic">Anthropic API (Claude)</option>
+            <option value="openai">OpenAI-Compatible API (OpenAI / OpenRouter / DeepSeek / vLLM)</option>
+          </optgroup>
+          <optgroup label="Subscription Account CLI (No API Key Required Locally)">
+            <option value="claude-cli">Claude Account — Local Claude CLI (`claude login`)</option>
+            <option value="codex-cli">ChatGPT Account — Local Codex CLI (`codex login`)</option>
+            <option value="gemini-cli">Google Account — Local Gemini CLI (`gemini`)</option>
+          </optgroup>
         </select>
       </label>
-      <label>API Key
-        <input id="cfg-key" type="password" placeholder="sk-ant-... or sk-..." autocomplete="off" />
-      </label>
-      <label>Custom Base URL (optional)
-        <input id="cfg-base" type="text" placeholder="https://api.anthropic.com or https://openrouter.ai/api/v1" />
-      </label>
-      <label>Model Override (optional)
-        <input id="cfg-model" type="text" placeholder="e.g. claude-sonnet-4-6 or gpt-4.1" />
-      </label>
+
+      <div id="cli-login-hint" class="hint-banner hidden"></div>
+
+      <div id="api-key-fields">
+        <label>LLM API Key
+          <input id="cfg-key" type="password" placeholder="sk-ant-... or sk-..." autocomplete="off" />
+        </label>
+        <label>Custom Base URL (optional)
+          <input id="cfg-base" type="text" placeholder="https://api.anthropic.com or https://openrouter.ai/api/v1" />
+        </label>
+      </div>
+
+      <details class="advanced-group">
+        <summary>3-Tier Mixed Model Overrides (Optional — defaults match provider)</summary>
+        <div class="advanced-body">
+          <p class="muted">Balanced = Balanced (planning/architecture) + Eco (drafts). High = Pro + Balanced. Pro = All Pro.</p>
+          <label>PRO Model (Architecture &amp; Complex Reasoning)
+            <input id="cfg-model-pro" type="text" placeholder="Auto default for selected provider" />
+          </label>
+          <label>BALANCED Model (Planning &amp; Polishing)
+            <input id="cfg-model-balanced" type="text" placeholder="Auto default for selected provider" />
+          </label>
+          <label>ECO Model (Fast Parallel Drafting &amp; Plots)
+            <input id="cfg-model-eco" type="text" placeholder="Auto default for selected provider" />
+          </label>
+        </div>
+      </details>
+
+      <details class="advanced-group">
+        <summary>Optional: Text-to-Image API (Leave Blank for Pure Vector Figures)</summary>
+        <div class="advanced-body">
+          <p class="muted">Not required! Data plots and diagrams work 100% in pure vector mode. Configure only if you want generated raster illustrations.</p>
+          <label>Image-Gen Provider
+            <select id="cfg-img-provider">
+              <option value="">Disabled — Pure Vector Mode (Recommended Default)</option>
+              <option value="openai">OpenAI / Compatible (gpt-image-1)</option>
+              <option value="gemini">Google Gemini (Imagen 3)</option>
+            </select>
+          </label>
+          <label>Image-Gen API Key (tab memory only)
+            <input id="cfg-img-key" type="password" placeholder="Optional: sk-... or AIza..." autocomplete="off" />
+          </label>
+          <label>Image-Gen Model (optional)
+            <input id="cfg-img-model" type="text" placeholder="gpt-image-1 or imagen-3.0-generate-002" />
+          </label>
+        </div>
+      </details>
+
       <div id="cfg-status" class="cfg-status"></div>
       <div class="modal-actions">
         <button id="btn-test-api" class="btn-ghost">Test Connection</button>
-        <button id="btn-clear-api" class="btn-ghost">Clear Key</button>
+        <button id="btn-clear-api" class="btn-ghost">Clear Keys</button>
         <button id="btn-save-api" class="btn-primary">Save in Tab Memory</button>
         <button id="btn-close-api" class="btn-ghost">Close</button>
       </div>

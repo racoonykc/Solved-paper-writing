@@ -83,7 +83,11 @@ def _extract_byok_config(headers: Any, base_cfg: LLMConfig) -> LLMConfig:
         provider=headers.get("X-LLM-Provider"),
         api_key=headers.get("X-LLM-API-Key"),
         base_url=headers.get("X-LLM-Base-URL"),
+        tier=headers.get("X-LLM-Tier"),
         model=headers.get("X-LLM-Model"),
+        model_pro=headers.get("X-LLM-Model-Pro"),
+        model_balanced=headers.get("X-LLM-Model-Balanced"),
+        model_eco=headers.get("X-LLM-Model-Eco"),
     )
 
 

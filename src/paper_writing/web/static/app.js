@@ -1,7 +1,14 @@
 (() => {
+  const CLI_HINTS = {
+    "claude-cli": "Uses your local Claude Pro/Max account via official Claude Code CLI. Run `claude login` once in terminal — no API key needed.",
+    "codex-cli": "Uses your local ChatGPT Plus/Pro account via official OpenAI Codex CLI. Run `codex login` once in terminal — no API key needed.",
+    "gemini-cli": "Uses your Google / Gemini account (including free tier) via official Gemini CLI. Run `gemini` once to sign in — no API key needed.",
+  };
+
   const state = {
     chatId: new URLSearchParams(location.search).get("chat") || "",
     venueId: "icml2026",
+    tier: sessionStorage.getItem("pw_tier") || "balanced",
     activeProject: null,
     attachedChoice: "",
     templates: [],
@@ -14,7 +21,13 @@
       provider: sessionStorage.getItem("pw_provider") || "anthropic",
       apiKey: sessionStorage.getItem("pw_api_key") || "",
       baseUrl: sessionStorage.getItem("pw_base_url") || "",
-      model: sessionStorage.getItem("pw_model") || "",
+      tier: sessionStorage.getItem("pw_tier") || state.tier || "balanced",
+      modelPro: sessionStorage.getItem("pw_model_pro") || "",
+      modelBalanced: sessionStorage.getItem("pw_model_balanced") || "",
+      modelEco: sessionStorage.getItem("pw_model_eco") || "",
+      imgProvider: sessionStorage.getItem("pw_img_provider") || "",
+      imgKey: sessionStorage.getItem("pw_img_key") || "",
+      imgModel: sessionStorage.getItem("pw_img_model") || "",
     };
   }
 
@@ -24,15 +37,44 @@
     if (cfg.provider) h["X-LLM-Provider"] = cfg.provider;
     if (cfg.apiKey) h["X-LLM-API-Key"] = cfg.apiKey;
     if (cfg.baseUrl) h["X-LLM-Base-URL"] = cfg.baseUrl;
-    if (cfg.model) h["X-LLM-Model"] = cfg.model;
+    if (cfg.tier) h["X-LLM-Tier"] = cfg.tier;
+    if (cfg.modelPro) h["X-LLM-Model-Pro"] = cfg.modelPro;
+    if (cfg.modelBalanced) h["X-LLM-Model-Balanced"] = cfg.modelBalanced;
+    if (cfg.modelEco) h["X-LLM-Model-Eco"] = cfg.modelEco;
+    if (cfg.imgProvider) h["X-IMG-Provider"] = cfg.imgProvider;
+    if (cfg.imgKey) h["X-IMG-API-Key"] = cfg.imgKey;
+    if (cfg.imgModel) h["X-IMG-Model"] = cfg.imgModel;
     return h;
+  }
+
+  function isCliProvider(p) {
+    return p === "claude-cli" || p === "codex-cli" || p === "gemini-cli";
   }
 
   function refreshByokBadge() {
     const cfg = getBYOK();
-    $("byok-badge").textContent = cfg.apiKey
-      ? `BYOK active (${cfg.provider}, tab memory)`
-      : `Provider: ${cfg.provider} (set key or .env)`;
+    const imgTag = cfg.imgProvider && cfg.imgKey ? ` + ${cfg.imgProvider} img` : "";
+    if (isCliProvider(cfg.provider)) {
+      $("byok-badge").textContent = `Account CLI: ${cfg.provider} (${cfg.tier})${imgTag}`;
+    } else if (cfg.apiKey) {
+      $("byok-badge").textContent = `BYOK: ${cfg.provider} (${cfg.tier}, tab memory)${imgTag}`;
+    } else {
+      $("byok-badge").textContent = `Provider: ${cfg.provider} (set key or CLI)${imgTag}`;
+    }
+  }
+
+  function updateProviderModalFields() {
+    const p = $("cfg-provider").value;
+    const hintEl = $("cli-login-hint");
+    const keyFields = $("api-key-fields");
+    if (CLI_HINTS[p]) {
+      hintEl.textContent = CLI_HINTS[p];
+      hintEl.classList.remove("hidden");
+      keyFields.classList.add("hidden");
+    } else {
+      hintEl.classList.add("hidden");
+      keyFields.classList.remove("hidden");
+    }
   }
 
   function renderChips() {
@@ -43,6 +85,11 @@
     tplChip.className = "chip";
     tplChip.textContent = `Template: ${tpl ? tpl.name : state.venueId}`;
     box.appendChild(tplChip);
+
+    const tierChip = document.createElement("span");
+    tierChip.className = "chip";
+    tierChip.textContent = `Tier: ${state.tier}`;
+    box.appendChild(tierChip);
 
     if (state.attachedChoice) {
       const c = document.createElement("span");
@@ -234,6 +281,13 @@
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
   $("venue-select").onchange = (e) => { state.venueId = e.target.value; renderChips(); };
+  $("tier-select").value = state.tier;
+  $("tier-select").onchange = (e) => {
+    state.tier = e.target.value;
+    sessionStorage.setItem("pw_tier", state.tier);
+    refreshByokBadge();
+    renderChips();
+  };
   $("btn-toggle-preview").onclick = () => {
     $("preview-pane").classList.toggle("hidden");
     if (!$("preview-pane").classList.contains("hidden")) refreshPreview();
@@ -249,14 +303,21 @@
     };
   });
 
-  // BYOK Modal
+  // BYOK & Account Modal
+  $("cfg-provider").onchange = updateProviderModalFields;
   $("btn-open-api").onclick = () => {
     const cfg = getBYOK();
     $("cfg-provider").value = cfg.provider;
     $("cfg-key").value = cfg.apiKey;
     $("cfg-base").value = cfg.baseUrl;
-    $("cfg-model").value = cfg.model;
+    $("cfg-model-pro").value = cfg.modelPro;
+    $("cfg-model-balanced").value = cfg.modelBalanced;
+    $("cfg-model-eco").value = cfg.modelEco;
+    $("cfg-img-provider").value = cfg.imgProvider;
+    $("cfg-img-key").value = cfg.imgKey;
+    $("cfg-img-model").value = cfg.imgModel;
     $("cfg-status").textContent = "";
+    updateProviderModalFields();
     $("api-modal").classList.remove("hidden");
   };
   $("btn-close-api").onclick = () => $("api-modal").classList.add("hidden");
@@ -264,13 +325,23 @@
     sessionStorage.setItem("pw_provider", $("cfg-provider").value);
     sessionStorage.setItem("pw_api_key", $("cfg-key").value.trim());
     sessionStorage.setItem("pw_base_url", $("cfg-base").value.trim());
-    sessionStorage.setItem("pw_model", $("cfg-model").value.trim());
+    sessionStorage.setItem("pw_model_pro", $("cfg-model-pro").value.trim());
+    sessionStorage.setItem("pw_model_balanced", $("cfg-model-balanced").value.trim());
+    sessionStorage.setItem("pw_model_eco", $("cfg-model-eco").value.trim());
+    sessionStorage.setItem("pw_img_provider", $("cfg-img-provider").value);
+    sessionStorage.setItem("pw_img_key", $("cfg-img-key").value.trim());
+    sessionStorage.setItem("pw_img_model", $("cfg-img-model").value.trim());
     refreshByokBadge();
-    $("cfg-status").textContent = "Saved in browser tab memory (never sent to disk).";
+    $("cfg-status").textContent = "Saved in browser tab memory (never written to server disk).";
   };
   $("btn-clear-api").onclick = () => {
-    ["pw_provider", "pw_api_key", "pw_base_url", "pw_model"].forEach((k) => sessionStorage.removeItem(k));
+    [
+      "pw_provider", "pw_api_key", "pw_base_url",
+      "pw_model_pro", "pw_model_balanced", "pw_model_eco",
+      "pw_img_provider", "pw_img_key", "pw_img_model",
+    ].forEach((k) => sessionStorage.removeItem(k));
     $("cfg-key").value = "";
+    $("cfg-img-key").value = "";
     refreshByokBadge();
     $("cfg-status").textContent = "Cleared.";
   };

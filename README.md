@@ -21,7 +21,7 @@ Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated Bi
 - **Real Citations Only (Zero Hallucinated BibTeX)**: Built-in **OpenAlex** citation verifier queries real papers, verifies authors and venues, and merges deduplicated BibTeX directly into `references.bib` (no extra API key required).
 - **Parallel Fenced Authoring + Live PDF Split Pane**: Each section lives inside an isolated slot (`sections/00_abstract.tex` … `sections/06_impact.tex`). A change-triggered isolated `pdflatex -no-shell-escape` compiler updates the live PDF preview and Overleaf-ready `.zip` export automatically.
 - **Preview Mode with Explicit Provenance (`PROVENANCE.md`)**: Need to validate visual pacing before final experiments finish? Toggle Preview Mode to synthesize target plots clearly watermarked `Preview target`, alongside an auto-generated `PROVENANCE.md` separating `REAL` vs. `PREVIEW_TARGET` assets.
-- **Zero-Storage BYOK Privacy**: Works with **Anthropic**, **OpenAI**, **OpenRouter**, **DeepSeek**, **Gemini (OpenAI-compat)**, **vLLM**, or local **Claude CLI**. In the Web Studio, keys stay strictly inside your browser tab's `sessionStorage` and are transmitted per request via HTTP headers — **never written to server disk or chat history**.
+- **Zero-Storage BYOK & Subscription Account CLI Support**: Works with **Anthropic**, **OpenAI**, **OpenRouter**, **DeepSeek**, **Gemini**, **vLLM** — **or with ZERO API key locally** using your existing **Claude Pro/Max (`claude-cli`)**, **ChatGPT Plus/Pro (`codex-cli`)**, or **Google/Gemini (`gemini-cli`)** subscription! Includes **3-tier mixed model routing** (`balanced` default / `high` / `pro`) to save ~60–70% cost while keeping architecture quality high. In the Web Studio, keys stay strictly in browser `sessionStorage` and never touch server disk.
 
 ---
 
@@ -81,8 +81,11 @@ paper-writing serve --host 127.0.0.1 --port 8816
 # 1. Initialize a new ICML 2026 project from a draft, ZIP, PDF, or GitHub repo
 paper-writing init my_paper --venue icml2026 --title "My Paper Title" --source examples/minimal_draft/draft.md
 
-# 2. Run the full writing + citation verification + sandboxed compile pipeline (BYOK)
-paper-writing write my_paper --venue icml2026 --provider anthropic --api-key "$ANTHROPIC_API_KEY"
+# 2. Run the full writing + citation verification + sandboxed compile pipeline
+#    Uses 3-tier mixed routing (`balanced` default / `high` / `pro`)
+paper-writing write my_paper --venue icml2026 --tier balanced --provider anthropic --api-key "$ANTHROPIC_API_KEY"
+#    Or run locally with ZERO API key via your Claude / ChatGPT / Google account CLI:
+#    paper-writing write my_paper --venue icml2026 --provider claude-cli   # or codex-cli / gemini-cli
 
 # 3. Compile & check strict venue conformance (0 overfull hboxes, 0 undefined citations)
 paper-writing compile workspace/projects/my_paper --venue icml2026

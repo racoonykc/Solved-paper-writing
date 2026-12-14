@@ -149,10 +149,26 @@ def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
             html = r.read().decode("utf-8")
-        assert "Bring Your Own API Key" in html
+        assert "API &amp; Subscription Account Settings" in html
+        assert "codex-cli" in html and "gemini-cli" in html
+        assert "cfg-img-provider" in html
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_three_tier_mixed_stage_routing_and_cli_defaults() -> None:
+    cfg = LLMConfig(provider="anthropic", default_tier="balanced")
+    assert cfg.model_for_stage("outline", tier="balanced") == "claude-sonnet-4-6"
+    assert cfg.model_for_stage("section_draft", tier="balanced") == "claude-haiku-4-5"
+    assert cfg.model_for_stage("architecture_figure", tier="high") == "claude-opus-4-6"
+    assert cfg.model_for_stage("section_draft", tier="high") == "claude-sonnet-4-6"
+    assert cfg.model_for_stage("section_draft", tier="pro") == "claude-opus-4-6"
+
+    codex = cfg.with_override(provider="codex-cli")
+    assert codex.model_for_stage("outline", tier="high") == "gpt-5"
+    gem = cfg.with_override(provider="gemini-cli")
+    assert gem.model_for_stage("outline", tier="balanced") == "gemini-2.5-flash"
 
 
 def test_optional_image_gen_fallback_and_assets_check(tmp_path: Path) -> None:
