@@ -34,6 +34,51 @@ Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated Bi
 
 ---
 
+## Publication-Grade Scientific Figure System
+
+> **In top-tier conferences (ICML / NeurIPS / ICLR / CVPR), reviewers form their first impression from your figures in the first 30 seconds.** Great writing alone is not enough — **figures are half the paper**.
+
+Instead of dumping ugly default plots or blurry raster AI images into LaTeX, our figure system treats scientific illustration as a first-class, vector-native subsystem:
+
+- **Vector-Native Output (PDF / SVG / TikZ / Matplotlib)**: Every diagram and chart is compiled to crisp, infinitely scalable vector PDFs with venue-matched typography (`Liberation Sans` / hierarchical font tiers) and cohesive grayscale-legible color palettes.
+- **Iterative Visual Refinement + Early Stopping**: Supports multi-round visual inspection with **0-error consecutive low-delta early stopping** (`pixel_diff <= 2.2%`) and clickable thumbnail revision directly inside the Web Studio.
+- **Hybrid Real + Preview Provenance**: Plot verified empirical measurements directly, combine real experiment screenshots with vector axes, or enable **Preview Mode** (`PROVENANCE.md` automatically separates `REAL` vs. `PREVIEW_TARGET` assets).
+- **Zero-Bloat Asset Packs + Optional BYOK Text-to-Image**: Pull 640 open-source SVG icons, 168 layout blueprints, and 361 plotting recipes via `paper-writing download-assets`, and optionally attach OpenAI `gpt-image-1` or Google Gemini Imagen for complex raster artwork.
+
+<p align="center">
+  <img src="docs/assets/fig_showcase_insightpro.jpg" alt="Conceptual Figure Showcase — InsightPro Context Compression" width="94%" />
+  <br />
+  <em>Conceptual double-ring synthesis diagram (from <a href="https://github.com/Einsia/InsightPro">InsightPro</a>): vector typography, balanced geometry, and instant visual hierarchy.</em>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/fig_showcase_architecture.png" alt="Vector Architecture Diagram Showcase" width="100%" /><br />
+      <sub><b>Vector Architecture Diagram</b> — decoupled modular layout, crisp math symbols, and gradient-flow annotations.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/fig_showcase_empirical.png" alt="Empirical Multi-Panel Data Plot Showcase" width="100%" /><br />
+      <sub><b>Multi-Panel Empirical Figure</b> — real experiment visual paired with calibrated vector bar &amp; cosine subplots.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Ecosystem & Related Project: InsightPro
+
+Looking for **what to write about** before writing the paper? Check out our sister project at **einsia.ai** — **[InsightPro](https://github.com/Einsia/InsightPro)** (*"InsightPro: Condensed Domain Knowledge as a First Step toward Autonomous Research"*):
+
+- **What it solves**: Reading thousands of papers in a subfield (~16M raw tokens) blows past LLM context windows. **InsightPro** distills **256,227 top-venue AI papers** (2016–2026 across NeurIPS, ICML, ICLR, CVPR, ACL) spanning **856 research domains** into **53,301 source-linked insights** and **51,858 open problems** (~137× compression into ~116k tokens per domain) so agents can ingest an entire field in one pass.
+- **Links**:
+  - **GitHub**: [https://github.com/Einsia/InsightPro](https://github.com/Einsia/InsightPro)
+  - **Hugging Face Dataset**: [https://huggingface.co/datasets/Einsia/InsightPro](https://huggingface.co/datasets/Einsia/InsightPro)
+  - **Paper**: [arXiv:2611.40962](https://arxiv.org/abs/2611.40962)
+  - **Portal & Demo**: [lab.einsia.ai/insightpro](https://lab.einsia.ai/insightpro/) · [insightpro-demo.einsia.ai](https://insightpro-demo.einsia.ai)
+
+---
+
 ## Architecture
 
 ```mermaid
