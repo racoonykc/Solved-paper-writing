@@ -72,6 +72,18 @@ def check_project_conformance(project_dir: Path, venue: VenueTemplate, compile_i
         if len(items) < req_bullets:
             issues.append(f"Introduction has {len(items)} contribution bullets (expected >= {req_bullets}).")
 
+    # Verify no generated float files in floats/*.tex are orphaned
+    floats_dir = project_dir / "floats"
+    if floats_dir.exists() and sec_dir.exists():
+        all_sec_tex = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in sec_dir.glob("*.tex"))
+        orphans = [
+            f.name
+            for f in sorted(floats_dir.glob("*.tex"))
+            if f"floats/{f.stem}" not in all_sec_tex and f"floats/{f.name}" not in all_sec_tex
+        ]
+        if orphans:
+            issues.append(f"Orphaned float files not included in any section: {orphans}")
+
     # Check compile results if provided
     if compile_info:
         if not compile_info.get("ok"):

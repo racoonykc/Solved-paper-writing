@@ -148,6 +148,23 @@ def _escape_latex_caption(text: str) -> str:
     return s
 
 
+def _normalize_figure_section(raw_sec: str, valid_section_ids: List[str], fig_idx: int) -> str:
+    """Guarantee every generated figure maps to a real section slot that supports floats."""
+    float_ok = [s for s in valid_section_ids if s not in ("00_abstract", "05_conclusion", "06_impact")]
+    if raw_sec in float_ok:
+        return raw_sec
+    low = (raw_sec or "").lower()
+    if any(k in low for k in ("intro", "teaser", "overview")) and "01_intro" in float_ok:
+        return "01_intro"
+    if any(k in low for k in ("method", "arch", "model")) and "03_method" in float_ok:
+        return "03_method"
+    if any(k in low for k in ("exp", "result", "eval", "ablat")) and "04_experiments" in float_ok:
+        return "04_experiments"
+    if fig_idx == 1 and "01_intro" in float_ok:
+        return "01_intro"
+    return "04_experiments" if "04_experiments" in float_ok else (float_ok[0] if float_ok else "01_intro")
+
+
 def _plan_and_render_figures(
     project_dir: Path,
     venue: VenueTemplate,
@@ -218,9 +235,10 @@ def _plan_and_render_figures(
             },
         ]
 
+    valid_section_ids = [s["id"] for s in venue.sections]
     for idx, spec in enumerate(fig_specs, start=1):
         fid = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(spec.get("id") or f"f{idx:02d}_fig"))
-        sec = str(spec.get("section") or ("01_intro" if idx == 1 else "04_experiments"))
+        sec = _normalize_figure_section(str(spec.get("section") or ""), valid_section_ids, idx)
         lbl = str(spec.get("label") or ("fig:teaser" if idx == 1 else f"fig:fig{idx}"))
         labels = [str(x).strip() for x in (spec.get("labels") or [])[:5]]
         vals: List[float] = []

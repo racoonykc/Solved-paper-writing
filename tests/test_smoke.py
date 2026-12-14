@@ -23,7 +23,13 @@ from paper_writing.layout.gates import evaluate_template_switch
 from paper_writing.layout.venue import VenueTemplate, list_venues, load_venue
 from paper_writing.llm.client import redact_secrets
 from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
-from paper_writing.pipeline.writer import _escape_latex_caption, _load_deduplicated_source, _sanitize_section_latex, _strip_dangling_refs_and_cites
+from paper_writing.pipeline.writer import (
+    _escape_latex_caption,
+    _load_deduplicated_source,
+    _normalize_figure_section,
+    _sanitize_section_latex,
+    _strip_dangling_refs_and_cites,
+)
 from paper_writing.web.server import _extract_image_gen_config, create_server
 
 
@@ -203,6 +209,11 @@ def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
     cap = _escape_latex_caption("Speedup 2.34× with 0.0% drop (#4874CB, temp > 1.2) — A & B_1")
     assert r"\%" in cap and r"\#" in cap and r"\&" in cap and r"\_" in cap and r"\textgreater{}" in cap
     assert len(_strip_latex_commands(r"Memory rises by +3.1\% versus +18.4\% across benchmarks.").split()) >= 8
+
+    valid_secs = ["00_abstract", "01_intro", "02_related_work", "03_method", "04_experiments", "05_conclusion", "06_impact"]
+    assert _normalize_figure_section("03_results", valid_secs, 1) == "04_experiments"
+    assert _normalize_figure_section("unknown_slot", valid_secs, 1) == "01_intro"
+    assert _normalize_figure_section("01_intro", valid_secs, 1) == "01_intro"
 
 
 def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:
