@@ -1,0 +1,17 @@
+services:
+  studio:
+    build: .
+    container_name: paper-writing-studio
+    ports:
+      - "8816:8816"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-anthropic}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - LLM_MODEL_PRO=${LLM_MODEL_PRO:-claude-opus-4-6}
+      - LLM_MODEL_BALANCED=${LLM_MODEL_BALANCED:-claude-sonnet-4-6}
+      - LLM_MODEL_ECO=${LLM_MODEL_ECO:-claude-haiku-4-5}
+    volumes:
+      - ./workspace:/app/workspace
+      - ./templates:/app/templates
+    restart: unless-stopped

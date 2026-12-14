@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper-writing"
+version = "0.1.0"
+description = "End-to-end academic paper writing, citation verification, vector figure generation, and strict venue-calibrated LaTeX typesetting studio."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+    "numpy>=1.24",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.39.0"]
+openai = ["openai>=1.50.0"]
+all = [
+    "anthropic>=0.39.0",
+    "openai>=1.50.0",
+    "pypdf>=4.0",
+]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+paper-writing = "paper_writing.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+paper_writing = ["prompts/*.md", "web/static/*"]

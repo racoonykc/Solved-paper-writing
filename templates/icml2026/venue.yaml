@@ -1,0 +1,141 @@
+# Unified Venue Specification — ICML 2026 (Two-Column, 8-Page Main Body)
+# Community contributors can duplicate this folder and customize `venue.yaml` + `latex/`
+# or run `paper-writing import-template --source <paper.pdf|source.tar.gz> --id <venue_id>`.
+
+id: icml2026
+name: "ICML 2026 (8-Page Two-Column)"
+description: >
+  Official ICML 2026 two-column conference template with exact 8-page body budgeting,
+  page-by-page float planning, citation budget allocation, visual palette rules, and
+  venue-calibrated academic prose constraints.
+default: true
+
+document:
+  documentclass: article
+  columns: 2
+  column_width_pt: 234.0
+  paper_format: "US Letter (8.5x11in)"
+  body_page_limit: 8
+  body_pages_target: 8.0
+  compile_engine: pdflatex
+  citation_style: author-year
+  style_files:
+    - icml2026.sty
+    - icml2026.bst
+    - fancyhdr.sty
+    - algorithm.sty
+    - algorithmic.sty
+
+visual_theme:
+  palette:
+    primary: "#4874CB"
+    secondary: "#2E54A1"
+    accent_red: "#C83136"
+    accent_green: "#82B260"
+    accent_amber: "#EDA51F"
+    accent_cyan: "#00B0F0"
+  figure_font: "Liberation Sans"
+  figure_font_tiers_pt: [9.0, 8.0, 7.0]
+  table_font_pt: 8.5
+  table_style: "booktabs-grouped-bw"
+  micro_rhythm:
+    float_caption_gap_lines: 1.0
+    float_text_gap_lines: 2.0
+    min_paragraph_last_line_pct: 50.0
+    abstract_last_line_min_pct: 90.0
+
+writing_rules:
+  max_commas_per_sentence: 2
+  abstract_max_commas_per_sentence: 1
+  forbid_abstract_semicolon: true
+  abstract_last_line_min_pct: 90
+  require_bold_method_acronym_in_abstract: true
+  contribution_bullet_count: 3
+  forbid_engineering_filenames: true
+  methodology_abstraction_strict: true
+  require_citations_for_metrics_and_datasets: true
+  rules:
+    - "Related Work begins near the top of Page 2 right column."
+    - "Every dataset, evaluation metric, and baseline must carry a verified citation."
+    - "Abstract must avoid semicolons, bold the method name (and acronym initials), and fill >=90% of its final line."
+    - "Never mention internal filenames (e.g., *.py, *.json) or shell flags in the methodology; abstract everything cleanly."
+    - "Include an explicit Limitations and Future Work paragraph inside the Conclusion."
+
+citation_budget:
+  total_target: 60
+  min_total: 45
+  max_total: 90
+  section_ratios:
+    01_intro: 0.24
+    02_related_work: 0.46
+    03_method: 0.12
+    04_experiments: 0.15
+    05_conclusion: 0.03
+
+page_plan:
+  - page: 1
+    role: "Title, Abstract, Introduction opening, and single-column Teaser figure (Fig. 1)"
+    sections: ["00_abstract", "01_intro"]
+    floats: [{ id: "Fig. 1", kind: "figure", span: "single", pos: "top" }]
+  - page: 2
+    role: "Introduction closing (3 bullet contributions) + Related Work (top of right column)"
+    sections: ["01_intro", "02_related_work"]
+    floats: []
+  - page: 3
+    role: "Method motivation & overall architecture + full-width architecture figure (Fig. 2)"
+    sections: ["03_method"]
+    floats: [{ id: "Fig. 2", kind: "figure", span: "double", pos: "top" }]
+  - page: 4
+    role: "Method core formulation, derivations, and complexity + diagnostic figure (Fig. 3)"
+    sections: ["03_method"]
+    floats: [{ id: "Fig. 3", kind: "figure", span: "single", pos: "top" }]
+  - page: 5
+    role: "Experiments setup + main comparative table (Table 1)"
+    sections: ["04_experiments"]
+    floats: [{ id: "Table 1", kind: "table", span: "double", pos: "top" }]
+  - page: 6
+    role: "Main analysis + benchmark plot (Fig. 4) + ablation table (Table 2)"
+    sections: ["04_experiments"]
+    floats:
+      - { id: "Fig. 4", kind: "figure", span: "single", pos: "top" }
+      - { id: "Table 2", kind: "table", span: "single", pos: "top" }
+  - page: 7
+    role: "Mechanism & efficiency analysis + trade-off plot (Fig. 5) + efficiency table (Table 3)"
+    sections: ["04_experiments"]
+    floats:
+      - { id: "Fig. 5", kind: "figure", span: "single", pos: "top" }
+      - { id: "Table 3", kind: "table", span: "single", pos: "top" }
+  - page: 8
+    role: "Additional qualitative/boundary analysis (Fig. 6) + Conclusion & Limitations (fills Page 8 cleanly)"
+    sections: ["04_experiments", "05_conclusion"]
+    floats: [{ id: "Fig. 6", kind: "figure", span: "double", pos: "top" }]
+
+sections:
+  - id: 00_abstract
+    title: "Abstract"
+    word_budget: [145, 175]
+    goal: "Impact-first compact summary: motivation -> bottleneck -> bold method & acronym -> mechanism -> quantitative gains & honest boundaries."
+  - id: 01_intro
+    title: "Introduction"
+    word_budget: [600, 680]
+    goal: "Establish urgency, diagnose failure modes visually via Fig. 1, introduce method, close with 3 structured bullet contributions."
+  - id: 02_related_work
+    title: "Related Work"
+    word_budget: [380, 460]
+    goal: "Synthesize 2-3 clear research threads with dense verified citations and explicitly contrast each thread with our formulation."
+  - id: 03_method
+    title: "Method"
+    word_budget: [1100, 1300]
+    goal: "Formal problem setup, clean numbered equations, modular architecture aligned with Fig. 2, and complexity/structural limits."
+  - id: 04_experiments
+    title: "Experiments"
+    word_budget: [1150, 1400]
+    goal: "Fair setup with cited datasets/metrics, main results, ablations, efficiency/qualitative plots, and explicit failure boundaries."
+  - id: 05_conclusion
+    title: "Conclusion"
+    word_budget: [160, 210]
+    goal: "Concise synthesis of key takeaways plus a transparent Limitations and Future Work paragraph landing cleanly at the end of Page 8."
+  - id: 06_impact
+    title: "Impact Statement"
+    word_budget: [55, 85]
+    goal: "Concise broader societal impact and deployment safety considerations on Page 9 before References."

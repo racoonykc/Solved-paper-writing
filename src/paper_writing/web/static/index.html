@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>I-have-sloved-paper-writing · Studio</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Paper Writing Studio</span>
+      </div>
+      <button id="btn-new-chat" class="btn-primary full">+ New Paper Session</button>
+      <div id="session-list" class="session-list"></div>
+      <div class="sidebar-footer">
+        <button id="btn-open-api" class="btn-ghost full">API Settings (BYOK)</button>
+        <div id="byok-badge" class="byok-badge">Key: not set (memory-only)</div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <strong id="active-title">New Paper Session</strong>
+        </div>
+        <div class="topbar-right">
+          <select id="venue-select" class="select-pill" title="Active venue template"></select>
+          <button id="btn-toggle-preview" class="btn-ghost">Live PDF Preview</button>
+        </div>
+      </header>
+
+      <div class="split-body">
+        <section class="chat-pane">
+          <div id="messages" class="messages">
+            <div class="welcome-card">
+              <h2>Start a Conference-Ready Paper</h2>
+              <p>Paste a GitHub repo link, rough research notes, experimental logs, or a manuscript draft. The studio orchestrates outline planning, verified OpenAlex citations, vector figures, and strict venue-calibrated LaTeX compilation.</p>
+              <div class="quick-hints">
+                <span>1. Click <b>API Settings (BYOK)</b> to attach your key (kept in browser session memory only).</span>
+                <span>2. Active template is silently attached to the composer below.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-wrap">
+            <div id="attached-chips" class="attached-chips"></div>
+            <div class="composer-box">
+              <textarea id="composer-input" rows="2" placeholder="Describe your paper, paste a GitHub repo URL, or refine a section..."></textarea>
+              <button id="btn-send" class="btn-primary">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="preview-pane" class="preview-pane hidden">
+          <div class="preview-header">
+            <div class="tab-group">
+              <button class="tab-btn active" data-tab="pdf">Rendered PDF</button>
+              <button class="tab-btn" data-tab="source">LaTeX Source</button>
+            </div>
+            <div class="preview-actions">
+              <button id="btn-refresh-preview" class="btn-ghost small">Compile</button>
+              <a id="btn-export-zip" class="btn-ghost small" href="#" download>Export .zip</a>
+            </div>
+          </div>
+          <div id="preview-pdf-view" class="preview-content"></div>
+          <div id="preview-source-view" class="preview-content hidden"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- BYOK Zero-Storage API Key Modal -->
+  <div id="api-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Bring Your Own API Key (Zero Server Storage)</h3>
+      <p class="muted">Keys are kept strictly inside this browser tab's <code>sessionStorage</code> and transmitted per request over HTTP headers. They are never saved to server disk or chat history.</p>
+      <label>Provider
+        <select id="cfg-provider">
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI-Compatible (OpenAI / OpenRouter / DeepSeek / vLLM)</option>
+          <option value="claude-cli">Local Claude CLI</option>
+        </select>
+      </label>
+      <label>API Key
+        <input id="cfg-key" type="password" placeholder="sk-ant-... or sk-..." autocomplete="off" />
+      </label>
+      <label>Custom Base URL (optional)
+        <input id="cfg-base" type="text" placeholder="https://api.anthropic.com or https://openrouter.ai/api/v1" />
+      </label>
+      <label>Model Override (optional)
+        <input id="cfg-model" type="text" placeholder="e.g. claude-sonnet-4-6 or gpt-4.1" />
+      </label>
+      <div id="cfg-status" class="cfg-status"></div>
+      <div class="modal-actions">
+        <button id="btn-test-api" class="btn-ghost">Test Connection</button>
+        <button id="btn-clear-api" class="btn-ghost">Clear Key</button>
+        <button id="btn-save-api" class="btn-primary">Save in Tab Memory</button>
+        <button id="btn-close-api" class="btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

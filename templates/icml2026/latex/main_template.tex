@@ -1,0 +1,83 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2026}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\newcommand{\figcapgap}{\par\vspace{-4pt}}
+\newcommand{\figaftergap}{\par\vspace{-10pt}}
+\newcommand{\tabcapgap}{\par\vspace{-3pt}}
+\newcommand{\tabaftergap}{\par\vspace{-10pt}}
+\setlength{\textfloatsep}{14pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{14pt plus 1pt minus 2pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 2pt minus 1pt}%
+  \setlength{\belowdisplayskip}{5pt plus 2pt minus 1pt}%
+  \setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}%
+}
+\interfootnotelinepenalty=10000
+
+\icmltitlerunning{{{RUNNING_TITLE}}}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{{{TITLE}}}
+
+\icmlsetsymbol{equal}{*}
+
+\begin{icmlauthorlist}
+\icmlauthor{{{AUTHOR}}}{anon}
+\end{icmlauthorlist}
+
+\icmlaffiliation{anon}{{{AFFILIATION}}}
+\icmlcorrespondingauthor{{{AUTHOR}}}{{{EMAIL}}}
+\icmlkeywords{Machine Learning, ICML}
+\vskip 0.25in
+]
+
+\makeatletter
+{\let\origfootnotetext\footnotetext
+\renewcommand{\@makefntext}[1]{\noindent #1}%
+\renewcommand{\footnotetext}[1]{\origfootnotetext{\vbox{\hsize=\columnwidth\footnotesize\noindent #1}}}%
+\printAffiliationsAndNotice{\icmlEqualContribution}}
+\makeatother
+
+\input{sections/00_abstract}
+\input{sections/01_intro}
+\input{sections/02_related_work}
+\input{sections/03_method}
+\input{sections/04_experiments}
+\input{sections/05_conclusion}
+
+\clearpage
+\section*{Impact Statement}
+\input{sections/06_impact}
+
+{\footnotesize
+\setlength{\bibsep}{1pt plus 0.4pt minus 0.2pt}
+\bibliographystyle{icml2026}
+\bibliography{references}
+}
+
+\end{document}

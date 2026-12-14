@@ -1,0 +1,129 @@
+# I-have-sloved-paper-writing
+
+> **From rough notes, experiment logs, or a GitHub repo to a strict, conference-ready LaTeX PDF — with verified citations, vector figures, live PDF split-screen compilation, and Bring-Your-Own-Key (BYOK) privacy.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
+[![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
+
+<p align="center">
+  <img src="docs/assets/showcase_preview.png" alt="Sample ICML 2026 Two-Column Output" width="100%" />
+</p>
+
+---
+
+## Why This Exists
+
+Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated BibTeX keys, overflowing equations, and mismatched page limits. **I-have-sloved-paper-writing** treats academic writing as a **budgeted, geometry-constrained engineering pipeline**:
+
+- **Venue-Calibrated Layout (`venue.yaml`)**: Ships with an official **ICML 2026 8-page two-column** blueprint (`templates/icml2026/`) defining page-by-page float slots, section word budgets, citation ratios, visual palettes, and strict academic prose rules.
+- **Community Template Importer**: Drop in any published PDF or arXiv LaTeX archive (`.zip` / `.tar.gz`) to extract a reusable `venue.yaml` + `latex/` template — with mandatory confirmation gates whenever column count or page limits change.
+- **Real Citations Only (Zero Hallucinated BibTeX)**: Built-in **OpenAlex** citation verifier queries real papers, verifies authors and venues, and merges deduplicated BibTeX directly into `references.bib` (no extra API key required).
+- **Parallel Fenced Authoring + Live PDF Split Pane**: Each section lives inside an isolated slot (`sections/00_abstract.tex` … `sections/06_impact.tex`). A change-triggered isolated `pdflatex -no-shell-escape` compiler updates the live PDF preview and Overleaf-ready `.zip` export automatically.
+- **Preview Mode with Explicit Provenance (`PROVENANCE.md`)**: Need to validate visual pacing before final experiments finish? Toggle Preview Mode to synthesize target plots clearly watermarked `Preview target`, alongside an auto-generated `PROVENANCE.md` separating `REAL` vs. `PREVIEW_TARGET` assets.
+- **Zero-Storage BYOK Privacy**: Works with **Anthropic**, **OpenAI**, **OpenRouter**, **DeepSeek**, **Gemini (OpenAI-compat)**, **vLLM**, or local **Claude CLI**. In the Web Studio, keys stay strictly inside your browser tab's `sessionStorage` and are transmitted per request via HTTP headers — **never written to server disk or chat history**.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    In["GitHub Repo / ZIP / PDF / Draft"] --> Ingest["ingest.bundle"]
+    Ingest --> Pipe["pipeline.writer\n(Outline -> Parallel Sections -> Polish)"]
+    Venue["templates/icml2026/venue.yaml"] --> Budget["layout.budget & gates"]
+    Budget --> Pipe
+    Pipe --> Cite["citations.verifier\n(OpenAlex -> BibTeX)"]
+    Pipe --> Fig["figures.generator\n(Vector PDF/PNG + PROVENANCE.md)"]
+    Cite --> Latex["latex.compiler\n(Sandboxed pdflatex + bibtex)"]
+    Fig --> Latex
+    Pipe --> Latex
+    Latex --> Audit["layout.conformance\n(0 overfull / 0 undef cites)"]
+    Audit --> UI["web.server Studio\n(Chat + Live PDF + Overleaf .zip)"]
+```
+
+---
+
+## Quick Start
+
+### Option 1: Docker One-Click (Recommended — Zero LaTeX Setup!)
+
+Pull the pre-built image from GHCR (published automatically via GitHub Actions), or build locally:
+
+```bash
+# Fastest: pull pre-built image (includes TeX Live + fonts + poppler)
+docker run -p 8816:8816 -v $(pwd)/workspace:/app/workspace \
+  ghcr.io/racoonykc/i-have-sloved-paper-writing:latest
+
+# Or build locally
+git clone https://github.com/racoonykc/I-have-sloved-paper-writing.git
+cd I-have-sloved-paper-writing
+cp .env.example .env    # See docs/CONFIGURATION.md for all optional API keys
+docker compose up --build
+```
+
+Open **http://localhost:8816** in your browser, click **API Settings (BYOK)** in the bottom-left corner, paste your API key (stored in browser tab memory only), and start writing.
+
+### Option 2: Local Python Installation
+
+Requires Python 3.10+, `pdflatex` / `bibtex` (TeX Live), and `pdftoppm` (`poppler-utils`):
+
+```bash
+pip install -e .
+paper-writing serve --host 127.0.0.1 --port 8816
+```
+
+---
+
+## CLI Usage
+
+```bash
+# 1. Initialize a new ICML 2026 project from a draft, ZIP, PDF, or GitHub repo
+paper-writing init my_paper --venue icml2026 --title "My Paper Title" --source examples/minimal_draft/draft.md
+
+# 2. Run the full writing + citation verification + sandboxed compile pipeline (BYOK)
+paper-writing write my_paper --venue icml2026 --provider anthropic --api-key "$ANTHROPIC_API_KEY"
+
+# 3. Compile & check strict venue conformance (0 overfull hboxes, 0 undefined citations)
+paper-writing compile workspace/projects/my_paper --venue icml2026
+
+# 4. Verify & merge real citations via OpenAlex (no key needed)
+paper-writing verify-cites --bib workspace/projects/my_paper/references.bib --query "speculative decoding transformers"
+
+# 5. Export Overleaf-ready ZIP bundle
+paper-writing export-zip workspace/projects/my_paper
+
+# 6. Import a new community venue template from any PDF or LaTeX archive
+paper-writing import-template --source path/to/neurips_paper.pdf --id neurips2026
+
+# 7. (Optional) Download visual asset pack (640 SVG icons + 167 layouts + 120+ plotting recipes)
+paper-writing download-assets
+# Or from a Hugging Face Dataset mirror:
+# paper-writing download-assets --repo racoonykc/paper-writing-assets
+```
+
+---
+
+## API Keys & Optional External Assets
+
+Only **one LLM API key** is required. Text-to-image APIs (`gpt-image-1` / Gemini Imagen), Semantic Scholar, Hugging Face visual asset packs, and Overleaf Git tokens are all **100% optional** and degrade gracefully when left blank.
+
+See **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** for the full step-by-step setup table.
+
+---
+
+## Adding Community Venue Templates
+
+We ship **ICML 2026** out of the box and welcome PRs for **NeurIPS, ICLR, CVPR, ACL, AAAI**, and custom tech reports. See [templates/README.md](templates/README.md) for the exact `venue.yaml` schema and automated importer CLI.
+
+---
+
+## Security & BYOK Design
+
+- **No Server-Side Key Persistence**: Web Studio credentials live only in `sessionStorage` and are sent via `X-LLM-API-Key` headers for the active request. Session JSON files store conversation messages only.
+- **Secret Redaction**: All HTTP errors and exceptions pass through automatic credential scrubbing before returning to the client.
+- **Sandboxed LaTeX**: Every compilation executes `pdflatex -no-shell-escape` with `openin_any=p` and `openout_any=p`.
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
