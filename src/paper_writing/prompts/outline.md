@@ -1,6 +1,6 @@
-# Section-by-Section Narrative & Budget Planner
+# Section-by-Section Narrative & Citation Planner
 
-Plan a cohesive academic paper outline matching the target venue specification below.
+Return **ONLY a single compact JSON object** (no prose before or after, no markdown fences).
 
 ## Venue Constraints
 {{VENUE_SPEC}}
@@ -8,8 +8,21 @@ Plan a cohesive academic paper outline matching the target venue specification b
 ## Source Material
 {{SOURCE_MATERIAL}}
 
-## Requirements
-1. Allocate concrete claims, equations, figures, tables, and citation queries to each section (`00_abstract` through `06_impact`) so every experimental number in the source material is accounted for without omission.
-2. Ensure **zero engineering artifacts** (never reference `.py`, `.json`, `.sh`, or CLI flags in the narrative).
-3. Reserve explicit space for honest failure boundaries and a `Limitations and Future Work` paragraph in `05_conclusion`.
-4. Return a JSON object mapping each section ID to `{"goal": ..., "paragraphs": [...], "citation_queries": [...], "assigned_floats": [...]}`.
+## Strict JSON Schema
+Keep values concise so the entire JSON object fits comfortably under 1500 tokens:
+```json
+{
+  "00_abstract": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": []},
+  "01_intro": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": ["specific ML/CS paper topic 1", "specific ML/CS paper topic 2"]},
+  "02_related_work": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": ["specific ML/CS method family 1", "specific ML/CS method family 2", "specific ML/CS method family 3"]},
+  "03_method": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": ["relevant technical method"]},
+  "04_experiments": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": ["benchmark dataset name 1", "baseline method name 2"]},
+  "05_conclusion": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": []},
+  "06_impact": {"goal": "1-sentence goal", "key_points": ["..."], "citation_queries": []}
+}
+```
+
+## Rules
+1. Every `citation_queries` entry MUST be a clean 3–6 word academic search phrase naming real ML/CS algorithms, architectures, or benchmarks directly relevant to the source material.
+2. Never include raw filenames (`*.py`, `*.json`) or shell commands.
+3. Preserve all exact quantitative numbers from the source material in `key_points`.

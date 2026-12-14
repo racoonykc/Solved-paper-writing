@@ -81,17 +81,40 @@ def _sanitize_section_latex(sid: str, raw_text: str) -> str:
     return txt.strip()
 
 
+def _extract_topic_title(source_text: str) -> str:
+    """Extract the real paper title/topic line, skipping boilerplate ingest headers."""
+    skip_prefixes = ("normalized source material", "file:", "core idea", "key experimental", "summary")
+    for raw in source_text.splitlines():
+        line = raw.strip("# ").strip()
+        if not line or len(line) < 8:
+            continue
+        if any(line.lower().startswith(p) for p in skip_prefixes):
+            continue
+        return line[:120]
+    return "machine learning systems"
+
+
 def _fallback_queries_from_source(source_text: str) -> List[str]:
-    """Derive 6 concrete search queries from headings/key phrases when outline lacks queries."""
-    lines = [l.strip("# ").strip() for l in source_text.splitlines() if l.strip()]
-    title = lines[0][:100] if lines else "machine learning"
-    words = re.findall(r"[A-Za-z][A-Za-z0-9\-]{3,}", source_text)
+    """Derive clean domain search queries when outline lacks explicit queries."""
+    title = _extract_topic_title(source_text)
+    cleaned_lines = []
+    for raw in source_text.splitlines():
+        low = raw.strip("# ").strip().lower()
+        if any(low.startswith(p) for p in ("normalized source material", "file:", "core idea", "key experimental")):
+            continue
+        cleaned_lines.append(raw)
+    cleaned = "\n".join(cleaned_lines)
+    stop = {
+        "this", "that", "with", "from", "have", "into", "their", "using", "based", "paper",
+        "model", "models", "draft", "source", "material", "bundle", "core", "idea", "numbers",
+        "compared", "standard", "without", "drops", "reducing", "average", "full", "when",
+    }
+    words = re.findall(r"[A-Za-z][A-Za-z0-9\-]{3,}", cleaned)
     uniq: List[str] = []
     for w in words:
         wl = w.lower()
-        if wl not in {"this", "that", "with", "from", "have", "into", "their", "using", "based", "paper", "model", "models"}:
-            if wl not in [u.lower() for u in uniq]:
-                uniq.append(w)
+        if wl not in stop and wl not in [u.lower() for u in uniq]:
+            uniq.append(w)
         if len(uniq) >= 18:
             break
     queries = [title]
@@ -192,12 +215,15 @@ def _strip_dangling_refs_and_cites(project_dir: Path, valid_keys: set[str], vali
         txt = re.sub(r"\\(cite[pt]?)\{([^}]*)\}", _clean_cite, txt)
 
         def _clean_ref(m: re.Match[str]) -> str:
+            cmd = m.group(1)
             lbl = m.group(2).strip()
             if lbl in valid_labels:
                 return m.group(0)
+            if cmd == "eqref" or lbl.startswith("eq:"):
+                return "the formulation above"
             return "the main results" if lbl.startswith("tab:") else "our analysis"
 
-        txt = re.sub(r"(?:Figure|Fig\.|Table|Tab\.|Section|Sec\.)?~?\\(ref|cref|Cref)\{([^}]*)\}", _clean_ref, txt)
+        txt = re.sub(r"(?:Equation|Eq\.|Figure|Fig\.|Table|Tab\.|Section|Sec\.)?~?\\(eqref|ref|cref|Cref)\{([^}]*)\}", _clean_ref, txt)
         f.write_text(txt, encoding="utf-8")
 
 
@@ -248,10 +274,11 @@ def run_paper_pipeline(
 
     local_db_env = os.environ.get("CITATIONS_LOCAL_DB", "").strip()
     local_db = Path(local_db_env) if local_db_env else None
+    topic_hint = _extract_topic_title(source_material)
     verified_refs = []
     for q in queries[:10]:
         try:
-            verified_refs.extend(search_references(q, limit=4, local_db=local_db))
+            verified_refs.extend(search_references(q, limit=4, local_db=local_db, topic_hint=topic_hint))
         except Exception as exc:
             emit("citations", f"Warning: citation query '{q[:40]}' failed: {exc}")
     bib_stats = merge_references_into_bib(project_dir / "references.bib", verified_refs)
@@ -272,6 +299,8 @@ def run_paper_pipeline(
         b = budgets.get(sid, {"title": sid, "word_min": 180, "word_max": 350, "goal": ""})
         plan_obj = outline.get(sid, {})
         floats_for_sec = list(assigned_floats_map.get(sid, []))
+        if sid == "04_experiments":
+            floats_for_sec.append("Include at least one compact single-column booktabs \\begin{table}[!t]...\\end{table} summarizing the quantitative results from the source material.")
         max_tok = 6000 if sid in ("03_method", "04_experiments") else 3500
         prompt = load_prompt(
             "draft_section",

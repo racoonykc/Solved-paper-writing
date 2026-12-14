@@ -78,8 +78,8 @@ def render_bar_comparison(
 
     if preview_watermark:
         fig.text(
-            0.99, 0.99, "Preview target", ha="right", va="top",
-            fontsize=7.2, color="#8A94A6", style="italic",
+            0.99, -0.03, "Preview target", ha="right", va="top",
+            fontsize=7.0, color="#8A94A6", style="italic",
         )
 
     pdf_path = out_stem.with_suffix(".pdf")

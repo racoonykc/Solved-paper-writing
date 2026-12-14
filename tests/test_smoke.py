@@ -23,7 +23,7 @@ from paper_writing.layout.gates import evaluate_template_switch
 from paper_writing.layout.venue import VenueTemplate, list_venues, load_venue
 from paper_writing.llm.client import redact_secrets
 from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
-from paper_writing.pipeline.writer import _load_deduplicated_source, _sanitize_section_latex
+from paper_writing.pipeline.writer import _load_deduplicated_source, _sanitize_section_latex, _strip_dangling_refs_and_cites
 from paper_writing.web.server import _extract_image_gen_config, create_server
 
 
@@ -165,6 +165,27 @@ def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
     img_cfg = _extract_image_gen_config({"X-IMG-Provider": "openai", "X-IMG-API-Key": "sk-test-1234567890", "X-IMG-Model": "gpt-image-1"})
     assert img_cfg.enabled is True
     assert img_cfg.provider == "openai"
+
+    # Verify dangling \eqref{} is scrubbed cleanly (zero (??) in PDF)
+    sec_dir = tmp_path / "proj" / "sections"
+    sec_dir.mkdir(parents=True)
+    sec_f = sec_dir / "03_method.tex"
+    sec_f.write_text("From Eq.~\\eqref{eq:missing} and Eq.~\\eqref{eq:real} we get convergence.", encoding="utf-8")
+    _strip_dangling_refs_and_cites(tmp_path / "proj", set(), {"eq:real"})
+    out_tex = sec_f.read_text(encoding="utf-8")
+    assert "eq:missing" not in out_tex
+    assert "\\eqref{eq:real}" in out_tex
+
+    # Verify corporate author bracing in BibTeX
+    corp_ref = VerifiedReference(
+        cite_key="latent2026demo",
+        title="Demo Paper",
+        authors=["Latent Labs Team", "Jane Doe"],
+        year=2026,
+        venue="ICML",
+    )
+    bib = corp_ref.to_bibtex()
+    assert "{Latent Labs Team} and Jane Doe" in bib
 
 
 def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:

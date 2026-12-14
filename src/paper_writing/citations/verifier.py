@@ -25,11 +25,21 @@ class VerifiedReference:
 
     def to_bibtex(self) -> str:
         esc = lambda s: (s or "").replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
-        auth_str = " and ".join(esc(a) for a in self.authors) if self.authors else "Unknown Author"
+        corp_words = ("team", "group", "collaboration", "consortium", "committee", "institute", "laboratory", "labs")
+        formatted_authors: List[str] = []
+        for a in self.authors:
+            cleaned = esc(a).strip()
+            if not cleaned:
+                continue
+            if any(w in cleaned.lower().split() for w in corp_words):
+                formatted_authors.append(f"{{{cleaned}}}")
+            else:
+                formatted_authors.append(cleaned)
+        auth_str = " and ".join(formatted_authors) if formatted_authors else "{Unknown Author}"
         venue_clean = esc(self.venue or "arXiv preprint")
         entry_type = (
             "article"
-            if any(w in venue_clean.lower() for w in ("journal", "arxiv", "nature", "transactions"))
+            if any(w in venue_clean.lower() for w in ("journal", "arxiv", "nature", "transactions", "review"))
             else "inproceedings"
         )
         venue_field = "journal" if entry_type == "article" else "booktitle"
@@ -119,7 +129,9 @@ def search_crossref(query: str, limit: int = 5, timeout_s: int = 15) -> List[Ver
         issued = (item.get("issued") or {}).get("date-parts") or [[2024]]
         year = int(issued[0][0]) if issued and issued[0] else 2024
         containers = item.get("container-title") or []
-        venue = (containers[0] if containers else "Conference Proceedings").strip()
+        venue = (containers[0] if containers else "").strip()
+        if not venue:
+            continue  # Skip venue-less stub records rather than emitting generic placeholder
         refs.append(
             VerifiedReference(
                 cite_key=_make_cite_key(authors, year, title),
@@ -239,29 +251,37 @@ def search_local_sqlite(query: str, db_path: Path, limit: int = 5) -> List[Verif
     return refs
 
 
+def _relevance_score(ref_title: str, query: str, topic_tokens: set[str]) -> int:
+    q_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", query)} - {"the", "for", "and", "with", "from", "using", "via"}
+    t_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", ref_title)}
+    q_hit = len(q_tokens & t_tokens)
+    topic_hit = len(topic_tokens & t_tokens) if topic_tokens else 0
+    return q_hit * 2 + topic_hit
+
+
 def search_references(
     query: str,
     limit: int = 5,
     *,
     s2_api_key: Optional[str] = None,
     local_db: Optional[Path] = None,
+    topic_hint: str = "",
 ) -> List[VerifiedReference]:
-    """Aggregate deduplicated verified papers across local index (if present) + OpenAlex + CrossRef + arXiv + optional S2."""
+    """Aggregate deduplicated, relevance-filtered verified papers across local index + arXiv + OpenAlex + CrossRef + optional S2."""
     found: List[VerifiedReference] = []
     if local_db and local_db.exists():
         found.extend(search_local_sqlite(query, local_db, limit=limit))
 
+    # Prioritize arXiv (CS/ML high precision, free) alongside OpenAlex & CrossRef
     for fn in (
+        lambda: search_arxiv(query, limit=max(limit, 5)),
         lambda: search_openalex(query, limit=limit),
-        lambda: search_crossref(query, limit=max(2, limit // 2)),
-        lambda: search_arxiv(query, limit=max(2, limit // 2)),
+        lambda: search_crossref(query, limit=max(3, limit)),
     ):
         try:
             found.extend(fn())
         except Exception:
             continue
-        if len(found) >= limit * 2:
-            break
 
     if (s2_api_key or os.environ.get("S2_API_KEY")) and len(found) < limit:
         try:
@@ -269,10 +289,22 @@ def search_references(
         except Exception:
             pass
 
+    stop = {"the", "for", "and", "with", "from", "towards", "using", "via", "into", "over", "model", "models", "method", "paper", "learning"}
+    topic_tokens = {w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", topic_hint or query)} - stop
+
+    # Rank by lexical relevance to query + paper topic; drop completely unrelated hits (score == 0)
+    scored = sorted(
+        ((_relevance_score(r.title, query, topic_tokens), r) for r in found),
+        key=lambda x: x[0],
+        reverse=True,
+    )
+
     dedup: List[VerifiedReference] = []
     seen_titles: set[str] = set()
     seen_keys: set[str] = set()
-    for r in found:
+    for score, r in scored:
+        if score <= 0:
+            continue
         tnorm = re.sub(r"[^a-z0-9]", "", r.title.lower())
         if not tnorm or tnorm in seen_titles:
             continue

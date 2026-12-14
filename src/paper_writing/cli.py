@@ -124,15 +124,18 @@ def _run(args: argparse.Namespace) -> int:
         from paper_writing.pipeline.workspace import init_project_workspace
         from paper_writing.pipeline.writer import run_paper_pipeline
         venue = load_venue(settings.templates_dir, args.venue)
-        proj = settings.projects_dir / args.project_name
-        if not proj.exists():
-            proj = init_project_workspace(settings.projects_dir, args.project_name, venue)
         llm_cfg = settings.llm.with_override(
             provider=args.provider,
             api_key=args.api_key,
             base_url=args.base_url,
             tier=args.tier,
         )
+        # Validate credentials BEFORE creating any project folder on disk
+        if llm_cfg.provider in ("anthropic", "openai", "openai-compatible", "openrouter", "deepseek", "gemini") and not llm_cfg.api_key:
+            raise LLMError(f"Missing API key for {llm_cfg.provider!r} provider.")
+        proj = settings.projects_dir / args.project_name
+        if not proj.exists():
+            proj = init_project_workspace(settings.projects_dir, args.project_name, venue)
         client = LLMClient(llm_cfg)
         out = run_paper_pipeline(
             proj,
@@ -173,12 +176,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return _run(args)
     except LLMError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        print(
-            "Hint: Set LLM_API_KEY in .env, pass --api-key, or use a local subscription CLI "
-            "(--provider claude-cli | codex-cli | gemini-cli). See docs/CONFIGURATION.md.",
-            file=sys.stderr,
-        )
+        msg = str(exc)
+        print(f"Error: {msg}", file=sys.stderr)
+        if any(k in msg.lower() for k in ("missing api key", "http 401", "http 403", "unauthorized", "not found on path")):
+            print(
+                "Hint: Set LLM_API_KEY in .env, pass --api-key, or use a local subscription CLI "
+                "(--provider claude-cli | codex-cli | gemini-cli). See docs/CONFIGURATION.md.",
+                file=sys.stderr,
+            )
         return 2
     except FileNotFoundError as exc:
         print(f"Error: {exc}", file=sys.stderr)

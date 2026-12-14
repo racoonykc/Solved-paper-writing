@@ -136,7 +136,14 @@ class LLMClient:
             "x-api-key": self.config.api_key,
             "anthropic-version": "2023-06-01",
         }
-        data = self._post_json(url, headers, payload)
+        try:
+            data = self._post_json(url, headers, payload)
+        except LLMError as exc:
+            if "temperature" in str(exc).lower() and "temperature" in payload:
+                payload.pop("temperature", None)
+                data = self._post_json(url, headers, payload)
+            else:
+                raise
         text_parts: List[str] = []
         think_parts: List[str] = []
         for blk in data.get("content", []):
@@ -181,7 +188,14 @@ class LLMClient:
             "User-Agent": "paper-writing/0.1",
             "Authorization": f"Bearer {self.config.api_key}",
         }
-        data = self._post_json(url, headers, payload)
+        try:
+            data = self._post_json(url, headers, payload)
+        except LLMError as exc:
+            if "temperature" in str(exc).lower() and "temperature" in payload:
+                payload.pop("temperature", None)
+                data = self._post_json(url, headers, payload)
+            else:
+                raise
         choices = data.get("choices") or []
         if not choices:
             raise LLMError("OpenAI-compatible endpoint returned no choices.")
