@@ -6,6 +6,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
 [![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
+[![Sample PDF](https://img.shields.io/badge/Sample%20PDF-ICML%202026%20(10p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
 
 > **About & Attribution:** This is an open-source project from **[einsia.ai](https://einsia.ai)**, authored by interns at **einsia.ai**. (本项目为 **einsia.ai** 旗下项目，作者为 **einsia.ai** 实习生。)
 >
@@ -17,6 +18,10 @@
 
 <p align="center">
   <img src="docs/assets/showcase_preview.png" alt="Sample ICML 2026 Two-Column Output" width="100%" />
+  <br />
+  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf">📄 Preview Full Sample PDF Online (TangentJEPA · ICML 2026 · 8-Page Body + 60 Verified Citations)</a></b>
+  &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/racoonykc/I-have-sloved-paper-writing/main/docs/assets/sample_paper_icml2026.pdf">⬇️ Direct Download (.pdf)</a>
 </p>
 
 ---
