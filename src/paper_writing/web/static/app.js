@@ -272,7 +272,48 @@
       blk.querySelector("pre").textContent = f.content;
       srcView.appendChild(blk);
     }
+    const rf = await fetch(`/api/projects/${state.activeProject}/figures`);
+    const fdata = await rf.json();
+    const strip = $("figure-strip");
+    strip.innerHTML = "";
+    for (const fig of fdata.figures || []) {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.style.cursor = "pointer";
+      chip.textContent = `Revise ${fig.fig_id} (${fig.provenance})`;
+      chip.onclick = () => {
+        state.attachedChoice = `Revise figure ${fig.fig_id}`;
+        renderChips();
+        $("composer-input").focus();
+      };
+      strip.appendChild(chip);
+    }
   }
+
+  // File upload handler (PDF / ZIP / LaTeX / Markdown / PNG)
+  $("btn-upload-file").onclick = () => $("file-upload-input").click();
+  $("file-upload-input").onchange = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!state.chatId) await createNewSession();
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const content_b64 = btoa(bin);
+    const r = await fetch(`/api/sessions/${state.chatId}/upload`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: file.name, content_b64 }),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      state.activeProject = d.project;
+      state.attachedChoice = `Uploaded file: ${file.name}`;
+      renderChips();
+    }
+    e.target.value = "";
+  };
 
   // Event wiring
   $("btn-new-chat").onclick = createNewSession;

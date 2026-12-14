@@ -8,12 +8,14 @@ BYOK Security Guarantee:
 """
 from __future__ import annotations
 
+import base64
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 from pathlib import Path
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional
 import urllib.parse
@@ -21,11 +23,13 @@ import uuid
 
 from paper_writing.config import LLMConfig, Settings
 from paper_writing.figures.image_gen import ImageGenConfig
+from paper_writing.ingest.bundle import ingest_into_materials
 from paper_writing.layout.venue import import_venue_template, list_venues, load_venue
 from paper_writing.latex.watcher import LivePreviewManager
 from paper_writing.llm.client import LLMClient, LLMError
 from paper_writing.pipeline.agent import StudioAgent
-from paper_writing.pipeline.workspace import export_project_zip
+from paper_writing.pipeline.workspace import export_project_zip, init_project_workspace
+from paper_writing.pipeline.writer import run_paper_pipeline
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -35,6 +39,57 @@ class StudioState:
         self.settings = settings
         self.agent = StudioAgent(settings)
         self.live_preview = LivePreviewManager()
+        self._jobs_lock = threading.Lock()
+        self.jobs: Dict[str, Dict[str, Any]] = {}
+
+    def start_async_pipeline(
+        self,
+        *,
+        project_name: str,
+        venue_id: str,
+        llm_cfg: LLMConfig,
+        tier: str = "balanced",
+        preview_mode: bool = False,
+    ) -> Dict[str, Any]:
+        """Launch a non-blocking background writing job (credentials live strictly in RAM)."""
+        jid = f"job_{uuid.uuid4().hex[:8]}"
+        job_rec: Dict[str, Any] = {
+            "job_id": jid,
+            "project": project_name,
+            "venue_id": venue_id,
+            "tier": tier,
+            "status": "running",
+            "events": [],
+            "result": None,
+            "error": None,
+            "started_at": time.strftime("%H:%M:%S"),
+        }
+        with self._jobs_lock:
+            self.jobs[jid] = job_rec
+
+        def _worker() -> None:
+            try:
+                venue = load_venue(self.settings.templates_dir, venue_id)
+                proj = self.settings.projects_dir / project_name
+                if not proj.exists():
+                    proj = init_project_workspace(self.settings.projects_dir, project_name, venue)
+                client = LLMClient(llm_cfg)
+
+                def _cb(stage: str, msg: str) -> None:
+                    with self._jobs_lock:
+                        job_rec["events"].append({"stage": stage, "msg": msg, "ts": time.strftime("%H:%M:%S")})
+
+                res = run_paper_pipeline(proj, venue, client, tier=tier, preview_mode=preview_mode, on_progress=_cb)
+                with self._jobs_lock:
+                    job_rec["result"] = res
+                    job_rec["status"] = "completed"
+            except Exception as exc:
+                with self._jobs_lock:
+                    job_rec["error"] = str(exc)
+                    job_rec["status"] = "failed"
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return job_rec
 
     def session_path(self, chat_id: str) -> Path:
         safe = re.sub(r"[^a-zA-Z0-9_\-]", "", chat_id) or "default"
@@ -228,6 +283,44 @@ def create_server(settings: Settings, *, host: str = "127.0.0.1", port: int = 88
                 self._send_file(target)
                 return
 
+            m_figs = re.match(r"^/api/projects/([A-Za-z0-9_\-]+)/figures$", path)
+            if m_figs:
+                proj = state.settings.projects_dir / m_figs.group(1)
+                reg_p = proj / "figures_registry.json"
+                items: List[Dict[str, Any]] = []
+                if reg_p.exists():
+                    reg = json.loads(reg_p.read_text(encoding="utf-8", errors="ignore"))
+                    for fid, meta in (reg.get("figures") or {}).items():
+                        png = Path(str(meta.get("png_path") or ""))
+                        items.append({
+                            "fig_id": fid,
+                            "title": meta.get("title", fid),
+                            "provenance": meta.get("provenance", "REAL"),
+                            "thumb_url": f"/api/projects/{proj.name}/figure/{png.name}" if png.exists() else None,
+                        })
+                self._send_json({"figures": items})
+                return
+
+            m_figf = re.match(r"^/api/projects/([A-Za-z0-9_\-]+)/figure/([A-Za-z0-9_.\-]+)$", path)
+            if m_figf:
+                fig_root = (state.settings.projects_dir / m_figf.group(1) / "figures").resolve()
+                target = (fig_root / m_figf.group(2)).resolve()
+                if fig_root not in target.parents:
+                    self._send_json({"error": "Forbidden"}, HTTPStatus.FORBIDDEN)
+                    return
+                self._send_file(target)
+                return
+
+            m_job = re.match(r"^/api/jobs/([A-Za-z0-9_\-]+)$", path)
+            if m_job:
+                with state._jobs_lock:
+                    rec = state.jobs.get(m_job.group(1))
+                if not rec:
+                    self._send_json({"error": "Job not found"}, HTTPStatus.NOT_FOUND)
+                    return
+                self._send_json(rec)
+                return
+
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
@@ -305,6 +398,44 @@ def create_server(settings: Settings, *, host: str = "127.0.0.1", port: int = 88
                     self._send_json({"ok": True, "template": v.summary_dict()})
                 except Exception as exc:
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            m_up = re.match(r"^/api/sessions/([A-Za-z0-9_\-]+)/upload$", path)
+            if m_up:
+                body = self._read_json_body()
+                sess = state.load_or_create_session(m_up.group(1))
+                fname = re.sub(r"[^A-Za-z0-9_.\-]", "_", str(body.get("filename") or "upload.bin"))
+                raw_b64 = str(body.get("content_b64") or "")
+                if not raw_b64:
+                    self._send_json({"ok": False, "error": "Missing content_b64"}, HTTPStatus.BAD_REQUEST)
+                    return
+                raw_bytes = base64.b64decode(raw_b64)
+                pname = sess.get("active_project") or f"paper_{sess['chat_id']}"
+                proj = state.settings.projects_dir / pname
+                if not proj.exists():
+                    venue = load_venue(state.settings.templates_dir, sess.get("venue_id") or "icml2026")
+                    proj = init_project_workspace(state.settings.projects_dir, pname, venue)
+                    sess["active_project"] = proj.name
+                dst = proj / "materials" / fname
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(raw_bytes)
+                info = ingest_into_materials(str(dst), proj / "materials")
+                state.save_session(sess)
+                self._send_json({"ok": True, "project": proj.name, "filename": fname, **info})
+                return
+
+            m_async = re.match(r"^/api/projects/([A-Za-z0-9_\-]+)/run-async$", path)
+            if m_async:
+                body = self._read_json_body()
+                llm_cfg = _extract_byok_config(self.headers, state.settings.llm)
+                rec = state.start_async_pipeline(
+                    project_name=m_async.group(1),
+                    venue_id=str(body.get("venue_id") or "icml2026"),
+                    llm_cfg=llm_cfg,
+                    tier=str(body.get("tier") or llm_cfg.default_tier or "balanced"),
+                    preview_mode=bool(body.get("preview_mode", False)),
+                )
+                self._send_json({"ok": True, "job": rec}, HTTPStatus.ACCEPTED)
                 return
 
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)

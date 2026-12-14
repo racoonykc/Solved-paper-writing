@@ -25,7 +25,9 @@ class VerifiedReference:
     source: str = "openalex"
 
     def to_bibtex(self) -> str:
-        esc = lambda s: (s or "").replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+        def esc(s: str) -> str:
+            t = (s or "").replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+            return t.replace(">", r"\textgreater{}").replace("<", r"\textless{}")
         corp_words = ("team", "group", "collaboration", "consortium", "committee", "institute", "laboratory", "labs")
         formatted_authors: List[str] = []
         for a in self.authors:

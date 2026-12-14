@@ -23,7 +23,7 @@ class ConformanceReport:
 
 def _strip_latex_commands(tex: str) -> str:
     txt = re.sub(r"%.*", "", tex)
-    txt = re.sub(r"\\(?:cite|ref|label|eqref|cref|input)\{[^}]*\}", "", txt)
+    txt = re.sub(r"\\(?:cite[pt]?|ref|label|eqref|cref|Cref|input|begin|end)\{[^}]*\}", " ", txt)
     txt = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?", " ", txt)
     txt = re.sub(r"[{}]", " ", txt)
     return re.sub(r"\s+", " ", txt).strip()

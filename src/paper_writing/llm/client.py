@@ -67,7 +67,7 @@ class LLMClient:
         tier: Optional[str] = None,
         stage: Optional[str] = None,
         model: Optional[str] = None,
-        max_tokens: int = 4096,
+        max_tokens: Optional[int] = None,
         temperature: float = 0.3,
     ) -> LLMResponse:
         if model:
@@ -114,7 +114,7 @@ class LLMClient:
         system: str,
         messages: List[Dict[str, str]],
         model: str,
-        max_tokens: int,
+        max_tokens: Optional[int],
         temperature: float,
     ) -> LLMResponse:
         if not self.config.api_key:
@@ -122,9 +122,11 @@ class LLMClient:
 
         base = (self.config.base_url or "https://api.anthropic.com").rstrip("/")
         url = base if base.endswith("/v1/messages") else f"{base}/v1/messages"
-        payload = {
+        # Anthropic Messages API requires max_tokens; use generous default (16384) so thinking models never truncate.
+        effective_max = int(max_tokens) if max_tokens is not None else 16384
+        payload: Dict[str, Any] = {
             "model": model,
-            "max_tokens": max_tokens,
+            "max_tokens": effective_max,
             "temperature": temperature,
             "system": system,
             "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
@@ -158,7 +160,7 @@ class LLMClient:
         # Auto-recover when extended thinking exhausts max_tokens (leaving empty/truncated text)
         if data.get("stop_reason") == "max_tokens" and (not "".join(text_parts).strip() or len("".join(text_parts).strip()) < 200):
             boosted = dict(payload)
-            boosted["max_tokens"] = max(int(payload.get("max_tokens", 4096)) * 3, 20000)
+            boosted["max_tokens"] = max(int(payload.get("max_tokens", 16384)) * 2, 32000)
             data = _send_anthropic(boosted)
             text_parts, think_parts = [], []
             for blk in data.get("content", []):
@@ -181,7 +183,7 @@ class LLMClient:
         system: str,
         messages: List[Dict[str, str]],
         model: str,
-        max_tokens: int,
+        max_tokens: Optional[int],
         temperature: float,
     ) -> LLMResponse:
         if not self.config.api_key:
@@ -192,12 +194,13 @@ class LLMClient:
         full_msgs = [{"role": "system", "content": system}] + [
             {"role": m["role"], "content": m["content"]} for m in messages
         ]
-        payload = {
+        payload: Dict[str, Any] = {
             "model": model,
-            "max_tokens": max_tokens,
             "temperature": temperature,
             "messages": full_msgs,
         }
+        if max_tokens is not None:
+            payload["max_tokens"] = int(max_tokens)
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",

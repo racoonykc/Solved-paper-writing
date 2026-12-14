@@ -187,9 +187,17 @@ def test_latex_sanitization_dedup_and_img_headers(tmp_path: Path) -> None:
     bib = corp_ref.to_bibtex()
     assert "{Latent Labs Team} and Jane Doe" in bib
 
-    # Verify Unicode diacritic folding in cite key generation (`Muñoz` -> `munoz`)
+    # Verify Unicode diacritic folding & > / < LaTeX escaping in BibTeX
     from paper_writing.citations.verifier import _make_cite_key
     assert _make_cite_key(["J. Pablo Muñoz"], 2025, "Low-Rank KV Compression") == "munoz2025low"
+    gt_ref = VerifiedReference(
+        cite_key="zhong2024achieving",
+        title="Achieving >97% on GSM8K",
+        authors=["Q. Zhong"],
+        year=2024,
+        venue="arXiv preprint",
+    )
+    assert r"\textgreater{}" in gt_ref.to_bibtex()
 
 
 def test_web_studio_server_zero_key_storage(tmp_path: Path) -> None:

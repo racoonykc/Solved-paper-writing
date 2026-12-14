@@ -11,6 +11,7 @@ from typing import Any, Callable, Dict, List, Optional
 from paper_writing.citations.verifier import list_bib_keys, merge_references_into_bib, search_references
 from paper_writing.figures.generator import render_bar_comparison
 from paper_writing.figures.preview import AssetProvenance, write_provenance_report
+from paper_writing.figures.refiner import update_figure_registry
 from paper_writing.latex.compiler import compile_latex
 from paper_writing.layout.budget import compute_section_budgets
 from paper_writing.layout.conformance import check_project_conformance
@@ -125,79 +126,140 @@ def _fallback_queries_from_source(source_text: str) -> List[str]:
     return queries[:6]
 
 
-def _ensure_preview_floats(project_dir: Path, venue: VenueTemplate) -> tuple[Dict[str, List[str]], List[AssetProvenance]]:
-    """Generate Preview Mode vector figures + matching `floats/*.tex` so they render cleanly in PDF."""
+def _plan_and_render_figures(
+    project_dir: Path,
+    venue: VenueTemplate,
+    client: LLMClient,
+    source_material: str,
+    *,
+    tier: str,
+    preview_mode: bool,
+) -> tuple[Dict[str, List[str]], List[AssetProvenance]]:
+    """Plan paper-specific vector figures from source data (REAL or PREVIEW_TARGET) and emit LaTeX floats."""
     floats_dir = project_dir / "floats"
     floats_dir.mkdir(parents=True, exist_ok=True)
     provenance: List[AssetProvenance] = []
     assigned: Dict[str, List[str]] = {}
 
-    f1 = render_bar_comparison(
-        project_dir / "figures" / "f01_preview_overview",
-        venue,
-        title="Overview Benchmark Comparison (Preview)",
-        ylabel="Throughput / Score",
-        labels=["Baseline A", "Baseline B", "Ours (Target)"],
-        values=[1.00, 1.48, 2.34],
-        highlight_index=2,
-        preview_watermark=True,
-    )
-    (floats_dir / "f01_teaser.tex").write_text(
-        "\\begin{figure}[!t]\n"
-        "\\centering\n"
-        "\\includegraphics[width=\\columnwidth]{figures/f01_preview_overview.pdf}\n"
-        "\\figcapgap\n"
-        "\\caption{Preview target overview comparing baseline decoding against the proposed approach. "
-        "Tagged as \\texttt{PREVIEW\\_TARGET} in \\texttt{PROVENANCE.md}; replace with final experimental logs.}\n"
-        "\\label{fig:teaser}\n"
-        "\\figaftergap\n"
-        "\\end{figure}\n",
-        encoding="utf-8",
-    )
-    provenance.append(
-        AssetProvenance(
-            asset_id="Fig. 1",
-            filename=Path(f1["pdf"]).name,
-            kind="figure",
-            status="PREVIEW_TARGET",
-            note="Illustrative teaser target chart generated in Preview Mode (`\\label{fig:teaser}`).",
+    fig_specs: List[Dict[str, Any]] = []
+    try:
+        plan_prompt = load_prompt(
+            "plan_figures",
+            VISUAL_THEME=json.dumps(venue.visual_theme, ensure_ascii=False, indent=2),
+            SOURCE_DATA=source_material[:6000],
+            PREVIEW_MODE="true" if preview_mode else "false",
         )
-    )
-    assigned["01_intro"] = ["\\input{floats/f01_teaser} (label: fig:teaser)"]
+        resp = client.complete(
+            system=(
+                "You are a scientific visualization designer. Return strictly valid JSON: "
+                '{"figures": [{"id": "f01_overview", "section": "01_intro", "label": "fig:teaser", '
+                '"title": "...", "ylabel": "...", "labels": ["..."], "values": [1.0, 2.0], '
+                '"highlight_index": 1, "provenance": "REAL|PREVIEW_TARGET", "caption": "..."}]}. '
+                "Emit 2 concise, data-accurate figures (one for 01_intro, one for 04_experiments)."
+            ),
+            messages=[{"role": "user", "content": plan_prompt}],
+            tier=tier,
+            stage="data_figure",
+        )
+        parsed = parse_json_object(resp.text) or {}
+        raw_figs = parsed.get("figures")
+        if isinstance(raw_figs, list):
+            fig_specs = [f for f in raw_figs if isinstance(f, dict) and f.get("labels") and f.get("values")][:3]
+    except Exception:
+        fig_specs = []
 
-    f2 = render_bar_comparison(
-        project_dir / "figures" / "f02_preview_ablation",
-        venue,
-        title="Component Ablation (Preview)",
-        ylabel="Relative Gain (x)",
-        labels=["No Sharing", "Fixed Horizon", "Full Method"],
-        values=[1.61, 1.85, 2.34],
-        highlight_index=2,
-        preview_watermark=True,
-    )
-    (floats_dir / "f02_ablation.tex").write_text(
-        "\\begin{figure}[!t]\n"
-        "\\centering\n"
-        "\\includegraphics[width=\\columnwidth]{figures/f02_preview_ablation.pdf}\n"
-        "\\figcapgap\n"
-        "\\caption{Preview target ablation isolating each architectural component. "
-        "Tagged as \\texttt{PREVIEW\\_TARGET} in \\texttt{PROVENANCE.md}.}\n"
-        "\\label{fig:ablation}\n"
-        "\\figaftergap\n"
-        "\\end{figure}\n",
-        encoding="utf-8",
-    )
-    provenance.append(
-        AssetProvenance(
-            asset_id="Fig. 2",
-            filename=Path(f2["pdf"]).name,
-            kind="figure",
-            status="PREVIEW_TARGET",
-            note="Illustrative ablation target chart generated in Preview Mode (`\\label{fig:ablation}`).",
+    if not fig_specs and preview_mode:
+        fig_specs = [
+            {
+                "id": "f01_preview_overview",
+                "section": "01_intro",
+                "label": "fig:teaser",
+                "title": "Overview Benchmark Comparison",
+                "ylabel": "Relative Score",
+                "labels": ["Baseline A", "Baseline B", "Ours"],
+                "values": [1.0, 1.35, 1.85],
+                "highlight_index": 2,
+                "provenance": "PREVIEW_TARGET",
+                "caption": "Preview target overview comparing baseline approaches against our method (see PROVENANCE.md).",
+            },
+            {
+                "id": "f02_preview_ablation",
+                "section": "04_experiments",
+                "label": "fig:ablation",
+                "title": "Component Ablation",
+                "ylabel": "Performance",
+                "labels": ["w/o Core", "Partial", "Full"],
+                "values": [0.72, 0.85, 0.96],
+                "highlight_index": 2,
+                "provenance": "PREVIEW_TARGET",
+                "caption": "Preview target ablation isolating each design component (see PROVENANCE.md).",
+            },
+        ]
+
+    for idx, spec in enumerate(fig_specs, start=1):
+        fid = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(spec.get("id") or f"f{idx:02d}_fig"))
+        sec = str(spec.get("section") or ("01_intro" if idx == 1 else "04_experiments"))
+        lbl = str(spec.get("label") or ("fig:teaser" if idx == 1 else f"fig:fig{idx}"))
+        labels = [str(x)[:18] for x in (spec.get("labels") or [])[:6]]
+        vals: List[float] = []
+        for v in (spec.get("values") or [])[: len(labels)]:
+            try:
+                vals.append(float(v))
+            except (TypeError, ValueError):
+                vals.append(0.0)
+        if not labels or len(vals) != len(labels):
+            continue
+
+        status = "PREVIEW_TARGET" if (preview_mode and str(spec.get("provenance", "")).upper() != "REAL") else "REAL"
+        out = render_bar_comparison(
+            project_dir / "figures" / fid,
+            venue,
+            title=str(spec.get("title") or f"Figure {idx}")[:44],
+            ylabel=str(spec.get("ylabel") or "Value")[:24],
+            labels=labels,
+            values=vals,
+            highlight_index=int(spec.get("highlight_index", len(vals) - 1)),
+            preview_watermark=(status == "PREVIEW_TARGET"),
         )
-    )
-    assigned["04_experiments"] = ["\\input{floats/f02_ablation} (label: fig:ablation)"]
-    write_provenance_report(project_dir, provenance)
+        cap = str(spec.get("caption") or f"Quantitative comparison for {spec.get('title', fid)}.").replace("_", "\\_")
+        float_name = f"{fid}.tex"
+        (floats_dir / float_name).write_text(
+            "\\begin{figure}[!t]\n"
+            "\\centering\n"
+            f"\\includegraphics[width=\\columnwidth]{{figures/{Path(out['pdf']).name}}}\n"
+            "\\figcapgap\n"
+            f"\\caption{{{cap}}}\n"
+            f"\\label{{{lbl}}}\n"
+            "\\figaftergap\n"
+            "\\end{figure}\n",
+            encoding="utf-8",
+        )
+        provenance.append(
+            AssetProvenance(
+                asset_id=f"Fig. {idx}",
+                filename=Path(out["pdf"]).name,
+                kind="figure",
+                status=status,
+                note=f"Section {sec} (`\\label{{{lbl}}}`).",
+            )
+        )
+        update_figure_registry(
+            project_dir,
+            fid,
+            {
+                "fig_id": fid,
+                "title": str(spec.get("title") or fid),
+                "pdf_path": out["pdf"],
+                "png_path": out["png"],
+                "provenance": status,
+                "section": sec,
+                "label": lbl,
+            },
+        )
+        assigned.setdefault(sec, []).append(f"\\input{{floats/{fid}}} (label: {lbl})")
+
+    if provenance:
+        write_provenance_report(project_dir, provenance)
     return assigned, provenance
 
 
@@ -255,7 +317,6 @@ def run_paper_pipeline(
             messages=[{"role": "user", "content": outline_prompt}],
             tier=tier,
             stage="outline",
-            max_tokens=8192,
         )
         outline = parse_json_object(outline_resp.text) or {}
         if outline:
@@ -285,11 +346,16 @@ def run_paper_pipeline(
     available_keys = list_bib_keys(project_dir / "references.bib")
     emit("citations", f"Verified {bib_stats['total']} BibTeX entries in references.bib.")
 
-    # Stage 3: Preview-Mode Figures + Concrete `floats/*.tex` + `PROVENANCE.md`
-    assigned_floats_map: Dict[str, List[str]] = {}
-    if preview_mode:
-        emit("figures", "Generating Preview Mode vector figures, LaTeX floats, and PROVENANCE.md...")
-        assigned_floats_map, _ = _ensure_preview_floats(project_dir, venue)
+    # Stage 3: Data-Driven Vector Figures + Concrete `floats/*.tex` + `PROVENANCE.md`
+    emit("figures", "Planning and rendering paper-specific vector figures & provenance report...")
+    assigned_floats_map, _ = _plan_and_render_figures(
+        project_dir,
+        venue,
+        client,
+        source_material,
+        tier=tier,
+        preview_mode=preview_mode,
+    )
 
     # Stage 4: Parallel Section Drafting with Retry + JSON/Fence Sanitization
     emit("drafting", f"Drafting sections in parallel (tier={tier}, model={client.config.model_for_stage('section_draft', tier=tier)})...")
@@ -301,8 +367,6 @@ def run_paper_pipeline(
         floats_for_sec = list(assigned_floats_map.get(sid, []))
         if sid == "04_experiments":
             floats_for_sec.append("Include at least one compact single-column booktabs \\begin{table}[!t]...\\end{table} summarizing the quantitative results from the source material.")
-        # Allocate generous token headroom so extended-thinking models never exhaust tokens before emitting LaTeX
-        max_tok = 16000 if sid in ("03_method", "04_experiments") else 12000
         min_expected_words = 40 if sid != "06_impact" else 20
         prompt = load_prompt(
             "draft_section",
@@ -322,17 +386,21 @@ def run_paper_pipeline(
                 messages=[{"role": "user", "content": prompt}],
                 tier=tier,
                 stage="section_draft",
-                max_tokens=max_tok if attempt == 0 else max(max_tok + 8000, 24000),
             )
             tex = _sanitize_section_latex(sid, resp.text)
             if len(tex.split()) >= min_expected_words:
                 break
-            emit("drafting", f"Section {sid} short/empty ({len(tex.split())}w) on attempt {attempt + 1}; retrying with higher token budget...")
-        # Ensure preview floats are actually included in their assigned sections
-        if preview_mode and sid == "01_intro" and "floats/f01_teaser" not in tex:
-            tex = tex.replace("\\section{Introduction}", "\\section{Introduction}\n\\input{floats/f01_teaser}\n", 1) if "\\section{Introduction}" in tex else ("\\input{floats/f01_teaser}\n" + tex)
-        if preview_mode and sid == "04_experiments" and "floats/f02_ablation" not in tex:
-            tex = tex.replace("\\section{Experiments}", "\\section{Experiments}\n\\input{floats/f02_ablation}\n", 1) if "\\section{Experiments}" in tex else ("\\input{floats/f02_ablation}\n" + tex)
+            emit("drafting", f"Section {sid} short/empty ({len(tex.split())}w) on attempt {attempt + 1}; retrying...")
+        # Ensure all assigned figure floats are included in their section
+        for entry in assigned_floats_map.get(sid, []):
+            m_inc = re.search(r"\\input\{(floats/[^}]+)\}", entry)
+            if m_inc and m_inc.group(1) not in tex:
+                inc_cmd = f"\\input{{{m_inc.group(1)}}}\n"
+                m_sec = re.search(r"(\\section\{[^}]+\}(?:\\label\{[^}]+\})?)", tex)
+                if m_sec:
+                    tex = tex[: m_sec.end()] + "\n" + inc_cmd + tex[m_sec.end() :]
+                else:
+                    tex = inc_cmd + tex
         return sid, tex
 
     with ThreadPoolExecutor(max_workers=min(4, max(1, len(section_ids)))) as pool:
@@ -349,10 +417,40 @@ def run_paper_pipeline(
                 valid_labels.update(re.findall(r"\\label\{([^}]+)\}", tf.read_text(encoding="utf-8", errors="ignore")))
     _strip_dangling_refs_and_cites(project_dir, set(available_keys), valid_labels)
 
-    # Stage 5: Sandboxed Compile + Conformance Audit
+    # Stage 5: Sandboxed Compile + Conformance Audit (+ Automatic Prose Polish Repair Pass if needed)
     emit("compile", "Compiling LaTeX with pdflatex + bibtex and auditing venue conformance...")
     comp = compile_latex(project_dir)
     report = check_project_conformance(project_dir, venue, comp.to_dict())
+
+    if not report.passed:
+        emit("polish", f"Conformance flagged {len(report.issues)} issue(s); running automatic polish pass...")
+        for target_sid in ("00_abstract", "01_intro", "03_method", "04_experiments"):
+            sec_path = project_dir / "sections" / f"{target_sid}.tex"
+            if not sec_path.exists():
+                continue
+            cur_tex = sec_path.read_text(encoding="utf-8", errors="ignore")
+            polish_prompt = load_prompt(
+                "polish_prose",
+                DIAGNOSTICS=json.dumps(report.issues, ensure_ascii=False),
+                DELTA_WORDS="0",
+                SECTION_TEX=cur_tex,
+            )
+            try:
+                p_resp = client.complete(
+                    system="You are an expert ICML/NeurIPS copy editor. Output raw fixed LaTeX only.",
+                    messages=[{"role": "user", "content": polish_prompt}],
+                    tier=tier,
+                    stage="polish",
+                )
+                fixed = _sanitize_section_latex(target_sid, p_resp.text)
+                if len(fixed.split()) >= 25:
+                    sec_path.write_text(f"% <<< SECTION_SLOT: {target_sid} >>>\n{fixed}\n% <<< END_SECTION_SLOT: {target_sid} >>>\n", encoding="utf-8")
+            except Exception:
+                continue
+        _strip_dangling_refs_and_cites(project_dir, set(available_keys), valid_labels)
+        comp = compile_latex(project_dir)
+        report = check_project_conformance(project_dir, venue, comp.to_dict())
+
     emit("done", f"Finished ({comp.pages} pages, citations={bib_stats['total']}, conformance={'PASS' if report.passed else 'NEEDS_REVIEW'}).")
 
     return {

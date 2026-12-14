@@ -53,8 +53,11 @@
 
           <div class="composer-wrap">
             <div id="attached-chips" class="attached-chips"></div>
+            <div id="figure-strip" class="attached-chips"></div>
             <div class="composer-box">
-              <textarea id="composer-input" rows="2" placeholder="Describe your paper, paste a GitHub repo URL, or refine a section..."></textarea>
+              <input id="file-upload-input" type="file" class="hidden" accept=".pdf,.zip,.tar.gz,.tgz,.tex,.md,.txt,.png,.jpg,.jpeg" />
+              <button id="btn-upload-file" class="btn-ghost" title="Upload draft, ZIP, PDF, LaTeX, or screenshot">+ File</button>
+              <textarea id="composer-input" rows="2" placeholder="Describe your paper, paste a GitHub repo URL, upload files, or click a figure thumbnail to revise..."></textarea>
               <button id="btn-send" class="btn-primary">Send</button>
             </div>
           </div>
