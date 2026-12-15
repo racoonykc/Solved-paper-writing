@@ -6,7 +6,8 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
 [![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
-[![Sample PDF](https://img.shields.io/badge/Sample%20PDF-ICML%202026%20(10p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
+[![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%202026%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
+[![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Proof%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
 
 > **About & Attribution:** This is an open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team.
 >
@@ -17,11 +18,19 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/showcase_preview.png" alt="Sample ICML 2026 Two-Column Output" width="100%" />
+  <img src="docs/assets/showcase_preview.png" alt="Sample 1: TangentJEPA ICML 2026 Two-Column Output" width="100%" />
   <br />
-  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf">📄 Preview Full Sample PDF Online (TangentJEPA · ICML 2026 · 8-Page Body + 60 Verified Citations)</a></b>
+  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf">📄 Example 1 — Preview Full Sample PDF Online (TangentJEPA · ICML 2026 · 8-Page Body + 60 Verified Citations)</a></b>
   &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/racoonykc/I-have-sloved-paper-writing/main/docs/assets/sample_paper_icml2026.pdf">⬇️ Direct Download (.pdf)</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/showcase_riemann_preview.png" alt="Sample 2: 8-Page Analytic Proof Exposition of the Riemann Hypothesis" width="100%" />
+  <br />
+  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">📄 Example 2 — Preview Full Sample PDF Online (8-Page Riemann Hypothesis Proof Exposition · 7 Vector Figures + Appendices A–F)</a></b>
+  &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/racoonykc/I-have-sloved-paper-writing/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">⬇️ Direct Download (.pdf)</a>
 </p>
 
 ---
