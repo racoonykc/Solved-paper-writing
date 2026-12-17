@@ -14,7 +14,7 @@
 >
 > **Preview Status & Built-in Template:** This repository is an early **Preview** release with a built-in **ICML-style submission template** (`templates/icml2026/`, 8-page two-column layout, section budgets, citation ratios, and basic layout checks). It is under **active, rapid iteration** — more venue templates and workflow refinements are in progress. Stay tuned.（当前为 **Preview 预览版本**，内置了一套 **ICML 风格投稿模板**；仓库仍在高速迭代完善中，敬请期待后续更新。）
 >
-> **About & Responsible Use:** An open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team. This repository is purely a drafting and typesetting tool; whether it is used responsibly or misused rests entirely with the user. Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个辅助工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
+> **About & Responsible Use:** This repository is a small open-source tool by **[einsia.ai](https://einsia.ai)**'s Auto Research Team for drafting and typesetting; whether it is used responsibly or misused rests entirely with the user. Please follow your target venue's LLM disclosure and research integrity policies. (本仓库仅作为一个辅助小工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
 
 <p align="center">
   <img src="docs/assets/meme_hero.png" alt="I have completely solved paper writing." width="520" />
