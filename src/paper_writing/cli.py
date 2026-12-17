@@ -1,4 +1,4 @@
-"""Command-line interface for `I-have-sloved-paper-writing` (lazy imports for instant startup)."""
+"""Command-line interface for `Solved-paper-writing` (lazy imports for instant startup)."""
 from __future__ import annotations
 
 import argparse

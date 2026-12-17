@@ -24,5 +24,5 @@ Keep values concise so the entire JSON object fits comfortably under 1500 tokens
 
 ## Rules
 1. Every `citation_queries` entry MUST be a clean 3–6 word academic search phrase naming real ML/CS algorithms, architectures, or benchmarks directly relevant to the source material.
-2. Never include raw filenames (`*.py`, `*.json`) or shell commands.
+2. Never include raw filenames (`*.py`, `*.json`), shell commands, or behind-the-scenes development history (e.g., task replacements, data-cleaning rework logs, internal version/date codes, `P0/P1`/`MVP` labels, superseded draft scores, or handoff chatter). Present ONLY the final benchmark/method specifications and formal scientific ablations.
 3. Preserve all exact quantitative numbers from the source material in `key_points`.

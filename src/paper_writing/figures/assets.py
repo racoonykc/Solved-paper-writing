@@ -15,7 +15,7 @@ import urllib.request
 import zipfile
 
 DEFAULT_RELEASE_ASSET_URL = (
-    "https://github.com/racoonykc/I-have-sloved-paper-writing/releases/download/v0.1.0/assets_pack.tar.gz"
+    "https://github.com/racoonykc/Solved-paper-writing/releases/download/v0.1.0/assets_pack.tar.gz"
 )
 
 

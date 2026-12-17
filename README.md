@@ -1,14 +1,17 @@
-# I-have-sloved-paper-writing
+# Solved-paper-writing
 
 > **From rough notes, experiment logs, or a GitHub repo to a strict, conference-ready LaTeX PDF — with verified citations, vector figures, live PDF split-screen compilation, and Bring-Your-Own-Key (BYOK) privacy.**
 
+[![Status: Preview](https://img.shields.io/badge/Status-Preview%20%C2%B7%20Rapidly%20Iterating-EDA51F.svg)](https://github.com/racoonykc/Solved-paper-writing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
 [![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
-[![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%202026%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
-[![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Proof%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
+[![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%202026%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
+[![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Proof%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
 
+> **Preview Release Notice:** This repository is currently an early **Preview** release and is under **rapid, active iteration** — major upgrades to multi-venue templates, interactive PDF/LaTeX editing, and figure generation are on the way. Stay tuned!（当前为 **Preview 预览版本**，仓库正处于**高速迭代开发**阶段，更多重磅能力与升级正在路上，敬请期待后续更新！）
+>
 > **About & Attribution:** This is an open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team.
 >
 > **Responsible Use Disclaimer:** This repository is purely a software tool for academic drafting, citation verification, and LaTeX typesetting. **Whether it is used responsibly or misused rests entirely with the user.** Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
@@ -20,24 +23,24 @@
 <p align="center">
   <img src="docs/assets/showcase_preview.png" alt="Sample 1: TangentJEPA ICML 2026 Two-Column Output" width="100%" />
   <br />
-  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf">📄 Example 1 — Preview Full Sample PDF Online (TangentJEPA · ICML 2026 · 8-Page Body + 60 Verified Citations)</a></b>
+  <b><a href="https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf">📄 Example 1 — Preview Full Sample PDF Online (TangentJEPA · ICML 2026 · 8-Page Body + 60 Verified Citations)</a></b>
   &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/racoonykc/I-have-sloved-paper-writing/main/docs/assets/sample_paper_icml2026.pdf">⬇️ Direct Download (.pdf)</a>
+  <a href="https://raw.githubusercontent.com/racoonykc/Solved-paper-writing/main/docs/assets/sample_paper_icml2026.pdf">⬇️ Direct Download (.pdf)</a>
 </p>
 
 <p align="center">
   <img src="docs/assets/showcase_riemann_preview.png" alt="Sample 2: 8-Page Analytic Proof Exposition of the Riemann Hypothesis" width="100%" />
   <br />
-  <b><a href="https://github.com/racoonykc/I-have-sloved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">📄 Example 2 — Preview Full Sample PDF Online (8-Page Riemann Hypothesis Proof Exposition · 7 Vector Figures + Appendices A–F)</a></b>
+  <b><a href="https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">📄 Example 2 — Preview Full Sample PDF Online (8-Page Riemann Hypothesis Proof Exposition · 7 Vector Figures + Appendices A–F)</a></b>
   &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/racoonykc/I-have-sloved-paper-writing/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">⬇️ Direct Download (.pdf)</a>
+  <a href="https://raw.githubusercontent.com/racoonykc/Solved-paper-writing/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf">⬇️ Direct Download (.pdf)</a>
 </p>
 
 ---
 
 ## Why This Exists
 
-Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated BibTeX keys, overflowing equations, and mismatched page limits. **I-have-sloved-paper-writing** treats academic writing as a **budgeted, geometry-constrained engineering pipeline**:
+Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated BibTeX keys, overflowing equations, and mismatched page limits. **Solved-paper-writing** treats academic writing as a **budgeted, geometry-constrained engineering pipeline**:
 
 - **Venue-Calibrated Layout (`venue.yaml`)**: Ships with an official **ICML 2026 8-page two-column** blueprint (`templates/icml2026/`) defining page-by-page float slots, section word budgets, citation ratios, visual palettes, and strict academic prose rules.
 - **Community Template Importer**: Drop in any published PDF or arXiv LaTeX archive (`.zip` / `.tar.gz`) to extract a reusable `venue.yaml` + `latex/` template — with mandatory confirmation gates whenever column count or page limits change.
@@ -108,11 +111,11 @@ Pull the pre-built image from GHCR (published automatically via GitHub Actions),
 ```bash
 # Fastest: pull pre-built image (includes TeX Live + fonts + poppler)
 docker run -p 8816:8816 -v $(pwd)/workspace:/app/workspace \
-  ghcr.io/racoonykc/i-have-sloved-paper-writing:latest
+  ghcr.io/racoonykc/solved-paper-writing:latest
 
 # Or build locally
-git clone https://github.com/racoonykc/I-have-sloved-paper-writing.git
-cd I-have-sloved-paper-writing
+git clone https://github.com/racoonykc/Solved-paper-writing.git
+cd Solved-paper-writing
 cp .env.example .env    # See docs/CONFIGURATION.md for all optional API keys
 docker compose up --build
 ```

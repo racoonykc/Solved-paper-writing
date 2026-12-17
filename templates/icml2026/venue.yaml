@@ -53,12 +53,15 @@ writing_rules:
   contribution_bullet_count: 3
   forbid_engineering_filenames: true
   methodology_abstraction_strict: true
+  final_artifact_only: true
+  forbid_rework_and_version_history: true
   require_citations_for_metrics_and_datasets: true
   rules:
     - "Related Work begins near the top of Page 2 right column."
     - "Every dataset, evaluation metric, and baseline must carry a verified citation."
     - "Abstract must avoid semicolons, bold the method name (and acronym initials), and fill >=90% of its final line."
     - "Never mention internal filenames (e.g., *.py, *.json) or shell flags in the methodology; abstract everything cleanly."
+    - "Present ONLY the final artifact: forbid rework/task-replacement history, internal version/date/batch codes (v2026..., P0/P1, MVP), superseded draft scores, internal aliases, and writing-process meta-talk."
     - "Include an explicit Limitations and Future Work paragraph inside the Conclusion."
 
 citation_budget:

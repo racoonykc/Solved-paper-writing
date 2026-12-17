@@ -1,4 +1,4 @@
-"""End-to-end smoke tests for I-have-sloved-paper-writing."""
+"""End-to-end smoke tests for Solved-paper-writing."""
 from __future__ import annotations
 
 import json
