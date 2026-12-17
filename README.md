@@ -156,7 +156,7 @@ paper-writing export-zip workspace/projects/my_paper
 # 6. Import a new community venue template from any PDF or LaTeX archive
 paper-writing import-template --source path/to/neurips_paper.pdf --id neurips2026
 
-# 7. (Optional) Download visual asset pack (640 SVG icons + 167 layouts + 120+ plotting recipes)
+# 7. (Optional) Download visual asset pack (640 SVG icons + 168 layouts + 361 plotting recipes)
 paper-writing download-assets
 # Or from a Hugging Face Dataset mirror:
 # paper-writing download-assets --repo racoonykc/paper-writing-assets

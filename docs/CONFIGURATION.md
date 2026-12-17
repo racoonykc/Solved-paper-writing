@@ -3,7 +3,7 @@
 **Solved-paper-writing** follows a strict **Bring Your Own Key (BYOK)** and **modular external asset** design:
 - You only **must** configure **one LLM API key**.
 - Every other API (text-to-image, Semantic Scholar, Hugging Face asset packs, Overleaf Git sync) is **100% optional** and degrades gracefully when left blank.
-- In the Web Studio, keys entered in **API Settings (BYOK)** are stored strictly in browser tab `sessionStorage` and transmitted per request over HTTP headers — **never persisted to server disk**.
+- In the Web Studio, keys entered in **API & Account Settings** are stored strictly in browser tab `sessionStorage` and transmitted per request over HTTP headers — **never persisted to server disk**.
 
 ---
 
@@ -21,7 +21,7 @@
 
 ## 1. Primary LLM API (Required)
 
-Copy `.env.example` to `.env`, or enter credentials in the Web Studio UI (**API Settings (BYOK)**).
+Copy `.env.example` to `.env`, or enter credentials in the Web Studio UI (**API & Account Settings**).
 
 ### Option A: Anthropic (Claude)
 ```bash
