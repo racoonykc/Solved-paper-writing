@@ -10,7 +10,7 @@
 [![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%202026%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
 [![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Proof%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
 
-> **Preview Release Notice:** This repository is currently an early **Preview** release and is under **rapid, active iteration** — major upgrades to multi-venue templates, interactive PDF/LaTeX editing, and figure generation are on the way. Stay tuned!（当前为 **Preview 预览版本**，仓库正处于**高速迭代开发**阶段，更多重磅能力与升级正在路上，敬请期待后续更新！）
+> **Preview Release Notice:** This repository is currently an early **Preview** release and ships with a built-in **ICML-style conference submission template** (`templates/icml2026/`, 8-page two-column layout, page-by-page float budgets, citation ratios, and strict venue conformance checks). The repo is under **rapid, active iteration** — more conference templates, interactive PDF/LaTeX editing, and figure-system upgrades are on the way. Stay tuned!（当前为 **Preview 预览版本**，**内置了一套完整的 ICML 风格投稿模板**（8 页双栏版式、逐页图表与字数预算、引用比例及排版硬校验）。仓库正处于**高速迭代开发**阶段，更多顶会模板与重磅能力正在路上，敬请期待后续更新！）
 >
 > **About & Attribution:** This is an open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team.
 >
