@@ -1,20 +1,20 @@
 # Solved-paper-writing
 
-> **From rough notes, experiment logs, or a GitHub repo to a strict, conference-ready LaTeX PDF — with verified citations, vector figures, live PDF split-screen compilation, and Bring-Your-Own-Key (BYOK) privacy.**
+> **A structured LaTeX first-drafting assistant that turns research notes, experiment logs, or a codebase into an editable initial manuscript — with citation verification, vector figure drafting, live PDF compilation, and Bring-Your-Own-Key (BYOK) privacy.**
 
-[![Status: Preview](https://img.shields.io/badge/Status-Preview%20%C2%B7%20Rapidly%20Iterating-EDA51F.svg)](https://github.com/racoonykc/Solved-paper-writing)
+[![Status: Preview](https://img.shields.io/badge/Status-Preview%20%C2%B7%20Active%20Development-EDA51F.svg)](https://github.com/racoonykc/Solved-paper-writing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
-[![Docker Ready](https://img.shields.io/badge/Docker-One--Click%20TeX%20Live-2496ED.svg)](Dockerfile)
+[![Docker Ready](https://img.shields.io/badge/Docker-TeX%20Live%20Included-2496ED.svg)](Dockerfile)
 [![Org: einsia.ai](https://img.shields.io/badge/Organization-einsia.ai-111827.svg)](https://einsia.ai)
-[![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%202026%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
-[![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Proof%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
+[![Sample PDF 1](https://img.shields.io/badge/Sample%201-TangentJEPA%20ICML%20Draft%20(8p%20%C2%B7%2060%20Refs)-C83136.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_icml2026.pdf)
+[![Sample PDF 2](https://img.shields.io/badge/Sample%202-Riemann%20Hypothesis%20Draft%20(8p%20Body%20%2B%20App)-2E54A1.svg)](https://github.com/racoonykc/Solved-paper-writing/blob/main/docs/assets/sample_paper_riemann_hypothesis_8p.pdf)
 
-> **Preview Release Notice:** This repository is currently an early **Preview** release and ships with a built-in **ICML-style conference submission template** (`templates/icml2026/`, 8-page two-column layout, page-by-page float budgets, citation ratios, and strict venue conformance checks). The repo is under **rapid, active iteration** — more conference templates, interactive PDF/LaTeX editing, and figure-system upgrades are on the way. Stay tuned!（当前为 **Preview 预览版本**，**内置了一套完整的 ICML 风格投稿模板**（8 页双栏版式、逐页图表与字数预算、引用比例及排版硬校验）。仓库正处于**高速迭代开发**阶段，更多顶会模板与重磅能力正在路上，敬请期待后续更新！）
+> **Positioning & Human-Review Notice:** This tool is intended solely to help researchers produce a **structured first draft** and save mechanical time on LaTeX formatting, citation lookup, and initial figure layout. **It is strongly NOT recommended for direct submission.** Every scientific claim, derivation, number, citation, and figure **must undergo thorough human review and editing**. Automation can save formatting time, **but it cannot replace the intellectual effort and deep thinking required for a good paper.**（本工具仅用于辅助快速形成论文**初版**、节省排版与整理等机械时间，**强烈不建议直接用于投稿**；所有论点、推导、实验数据、引用与图表均须经过作者严谨的**人工审核与修改**。工具可以节约时间，但**并不能节约一篇好论文该有的思考量**。）
 >
-> **About & Attribution:** This is an open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team.
+> **Preview Status & Built-in Template:** This repository is an early **Preview** release with a built-in **ICML-style submission template** (`templates/icml2026/`, 8-page two-column layout, section budgets, citation ratios, and basic layout checks). It is under **active, rapid iteration** — more venue templates and workflow refinements are in progress. Stay tuned.（当前为 **Preview 预览版本**，内置了一套 **ICML 风格投稿模板**；仓库仍在高速迭代完善中，敬请期待后续更新。）
 >
-> **Responsible Use Disclaimer:** This repository is purely a software tool for academic drafting, citation verification, and LaTeX typesetting. **Whether it is used responsibly or misused rests entirely with the user.** Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
+> **About & Responsible Use:** An open-source project by **[einsia.ai](https://einsia.ai)**'s Auto Research Team. This repository is purely a drafting and typesetting tool; whether it is used responsibly or misused rests entirely with the user. Please follow your target venue's LLM disclosure and research integrity policies. (本项目仅作为一个辅助工具，善用与滥用均存乎于使用者的行为，请务必遵守各学术会议与期刊的科研诚信及 AI 披露规范。)
 
 <p align="center">
   <img src="docs/assets/meme_hero.png" alt="I have completely solved paper writing." width="520" />
@@ -38,29 +38,27 @@
 
 ---
 
-## Why This Exists
+## Overview & Design Goals
 
-Most LLM paper writers dump bloated prose into broken LaTeX with hallucinated BibTeX keys, overflowing equations, and mismatched page limits. **Solved-paper-writing** treats academic writing as a **budgeted, geometry-constrained engineering pipeline**:
+Drafting a structured manuscript from raw notes often spends substantial mechanical effort on LaTeX boilerplate, page budgeting, citation lookup, and figure layout. **Solved-paper-writing** organizes these mechanical steps into a **budgeted, geometry-constrained first-draft pipeline**, leaving authors more time to focus on research design, technical correctness, and careful human revision:
 
-- **Venue-Calibrated Layout (`venue.yaml`)**: Ships with an official **ICML 2026 8-page two-column** blueprint (`templates/icml2026/`) defining page-by-page float slots, section word budgets, citation ratios, visual palettes, and strict academic prose rules.
-- **Community Template Importer**: Drop in any published PDF or arXiv LaTeX archive (`.zip` / `.tar.gz`) to extract a reusable `venue.yaml` + `latex/` template — with mandatory confirmation gates whenever column count or page limits change.
-- **Real Citations Only (Zero Hallucinated BibTeX)**: Built-in **OpenAlex** citation verifier queries real papers, verifies authors and venues, and merges deduplicated BibTeX directly into `references.bib` (no extra API key required).
-- **Parallel Fenced Authoring + Live PDF Split Pane**: Each section lives inside an isolated slot (`sections/00_abstract.tex` … `sections/06_impact.tex`). A change-triggered isolated `pdflatex -no-shell-escape` compiler updates the live PDF preview and Overleaf-ready `.zip` export automatically.
-- **Preview Mode with Explicit Provenance (`PROVENANCE.md`)**: Need to validate visual pacing before final experiments finish? Toggle Preview Mode to synthesize target plots clearly watermarked `Preview target`, alongside an auto-generated `PROVENANCE.md` separating `REAL` vs. `PREVIEW_TARGET` assets.
-- **Zero-Storage BYOK & Subscription Account CLI Support**: Works with **Anthropic**, **OpenAI**, **OpenRouter**, **DeepSeek**, **Gemini**, **vLLM** — **or with ZERO API key locally** using your existing **Claude Pro/Max (`claude-cli`)**, **ChatGPT Plus/Pro (`codex-cli`)**, or **Google/Gemini (`gemini-cli`)** subscription! Includes **3-tier mixed model routing** (`balanced` default / `high` / `pro`) to save ~60–70% cost while keeping architecture quality high. In the Web Studio, keys stay strictly in browser `sessionStorage` and never touch server disk.
+- **Built-in ICML-Style Template (`venue.yaml`)**: Includes an **ICML-style 8-page two-column** template (`templates/icml2026/`) defining page-by-page float slots, section word budgets, citation ratios, visual palettes, and LaTeX conformance checks.
+- **Template Importer**: Extract a reusable `venue.yaml` + `latex/` blueprint from an existing PDF or arXiv LaTeX archive (`.zip` / `.tar.gz`), with explicit confirmation prompts whenever column count or page limits change.
+- **Grounded Citations (OpenAlex / CrossRef / arXiv)**: Queries real academic metadata, verifies authors and venues, and merges deduplicated BibTeX directly into `references.bib` (no extra API key required). Authors should still manually verify citation relevance and accuracy.
+- **Modular Section Authoring + Live PDF Preview**: Each section lives in an isolated file (`sections/00_abstract.tex` … `sections/06_impact.tex`). A change-triggered sandboxed `pdflatex -no-shell-escape` compiler updates the live PDF preview and exports an Overleaf-compatible `.zip` for human editing.
+- **Preview Mode with Explicit Provenance (`PROVENANCE.md`)**: When experimenting with layout pacing before final measurements finish, Preview Mode marks placeholder target plots with `Preview target` watermarks and generates a `PROVENANCE.md` report separating `REAL` vs. `PREVIEW_TARGET` assets so nothing placeholder is ever confused with real data.
+- **Zero-Storage BYOK & Local Subscription CLI Support**: Works with **Anthropic**, **OpenAI**, **OpenRouter**, **DeepSeek**, **Gemini**, **vLLM**, or locally without an API key via **Claude (`claude-cli`)**, **Codex (`codex-cli`)**, or **Gemini (`gemini-cli`)**. Includes **3-tier model routing** (`balanced` / `high` / `pro`) to help control drafting costs. In the Web Studio, keys stay strictly in browser `sessionStorage` and are never written to server disk.
 
 ---
 
-## Publication-Grade Scientific Figure System
+## Vector-Native Scientific Figure Pipeline
 
-> **In top-tier conferences (ICML / NeurIPS / ICLR / CVPR), reviewers form their first impression from your figures in the first 30 seconds.** Great writing alone is not enough — **figures are half the paper**.
+Clear diagrams and legible plots help readers grasp a paper's structure and results quickly, yet preparing clean vector figures in LaTeX is often time-consuming. This repository includes a modular vector figure drafting workflow designed to produce editable starting figures for authors to review and refine:
 
-Instead of dumping ugly default plots or blurry raster AI images into LaTeX, our figure system treats scientific illustration as a first-class, vector-native subsystem:
-
-- **Vector-Native Output (PDF / SVG / TikZ / Matplotlib)**: Every diagram and chart is compiled to crisp, infinitely scalable vector PDFs with venue-matched typography (`Liberation Sans` / hierarchical font tiers) and cohesive grayscale-legible color palettes.
-- **Iterative Visual Refinement + Early Stopping**: Supports multi-round visual inspection with **0-error consecutive low-delta early stopping** (`pixel_diff <= 2.2%`) and clickable thumbnail revision directly inside the Web Studio.
-- **Hybrid Real + Preview Provenance**: Plot verified empirical measurements directly, combine real experiment screenshots with vector axes, or enable **Preview Mode** (`PROVENANCE.md` automatically separates `REAL` vs. `PREVIEW_TARGET` assets).
-- **Zero-Bloat Asset Packs + Optional BYOK Text-to-Image**: Pull 640 open-source SVG icons, 168 layout blueprints, and 361 plotting recipes via `paper-writing download-assets`, and optionally attach OpenAI `gpt-image-1` or Google Gemini Imagen for complex raster artwork.
+- **Vector-Native Output (PDF / SVG / TikZ / Matplotlib)**: Compiles diagrams and charts to scalable vector PDFs with consistent typography (`Liberation Sans` / hierarchical font tiers) and grayscale-legible color palettes.
+- **Iterative Visual Checks + Early Stopping**: Supports multi-round visual checks with consecutive low-delta early stopping (`pixel_diff <= 2.2%`) and thumbnail-based follow-up edits inside the Web Studio.
+- **Explicit Real vs. Preview Provenance**: Plots verified empirical measurements directly, or marks placeholder layout drafts in **Preview Mode** (`PROVENANCE.md` separates `REAL` vs. `PREVIEW_TARGET` assets).
+- **Modular Asset Packs + Optional BYOK Text-to-Image**: Optionally download open-source SVG icons, layout references, and plotting recipes via `paper-writing download-assets`, or attach OpenAI `gpt-image-1` / Google Gemini Imagen for raster illustrations.
 
 <p align="center">
   <img src="docs/assets/fig_showcase_insightpro.jpg" alt="Conceptual Figure Showcase — InsightPro Context Compression" width="94%" />
@@ -186,9 +184,11 @@ We ship **ICML 2026** out of the box and welcome PRs for **NeurIPS, ICLR, CVPR, 
 - **Secret Redaction**: All HTTP errors and exceptions pass through automatic credential scrubbing before returning to the client.
 - **Sandboxed LaTeX**: Every compilation executes `pdflatex -no-shell-escape` with `openin_any=p` and `openout_any=p`.
 
-## Responsible Use Disclaimer
+## Responsible Use & Limitations
 
-- **Tool Neutrality & Responsible Use**: This project is strictly a productivity and typesetting tool. Responsible use and misuse alike rest solely with the user. Users are responsible for verifying all scientific claims, experimental data, citations, and complying with venue policies.
+- **First-Draft Aid Only (Not for Direct Submission)**: Outputs from this repository are intended strictly as an **initial draft** to reduce mechanical formatting and organization overhead. We **strongly advise against submitting generated manuscripts directly** without thorough human verification, rewriting, and critical scrutiny.
+- **No Substitute for Scientific Thinking**: While automation can accelerate LaTeX typesetting, reference formatting, and figure prototyping, **it cannot replace the depth of thought, technical rigor, and original insight that define a strong research paper**.
+- **Author Responsibility**: Users remain solely responsible for validating all scientific claims, mathematical derivations, experimental numbers, citations, and complying with venue LLM disclosure and research integrity policies.
 
 ## License
 
